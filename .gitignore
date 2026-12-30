@@ -1,0 +1,23 @@
+# Environment & secrets
+.env
+
+# Runtime database & WAL files
+*.db
+*.db-wal
+*.db-shm
+
+# Uploaded user files
+uploads/*
+!uploads/.gitkeep
+
+# Python cache & virtualenv
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

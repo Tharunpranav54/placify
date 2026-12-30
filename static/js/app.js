@@ -1,0 +1,820 @@
+/* Placify Public Home Page, Auth Flow (Email Check + Register + OTP + Forgot Password) & Router */
+window.PlacifyApp = (function () {
+  const { esc, formatINR, api, toast, openModal, closeModal, getUser, setSession, clearSession, onRealtime, startRealtime } = window.Placify;
+
+  let publicCourses = [];
+  let publicInfo = {};
+  let currentRoute = "home";
+  let authMode = "login"; // login | register | otp | forgot
+  let pendingEmail = "";
+  let pendingDevOtp = "";
+  let courseSearchQuery = "";
+
+  function brandHtml() {
+    return `
+      <a href="#home" class="brand" data-nav="home">
+        <span class="brand-mark">P</span>
+        <span class="brand-text">
+          <strong>Placify</strong>
+          <small>Learn • Upskill • Get Placed</small>
+        </span>
+      </a>
+    `;
+  }
+
+  function renderHome() {
+    const app = document.getElementById("app");
+    const user = getUser();
+    const filtered = publicCourses.filter((c) => {
+      if (!courseSearchQuery) return true;
+      const hay = `${c.title} ${c.category} ${c.short_desc}`.toLowerCase();
+      return hay.includes(courseSearchQuery.toLowerCase());
+    });
+    const stats = publicInfo.stats || { students: 500, courses: 4, trainers: 10, jobs: 2 };
+
+    app.innerHTML = `
+      <div class="announcement">
+        <span class="dot"></span>
+        Real-Time EdTech Platform • Live Google Meet Classes & Instant Course Updates
+        <a href="#courses">Explore courses ↗</a>
+      </div>
+
+      <header class="header">
+        ${brandHtml()}
+        <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+        <nav id="navLinks">
+          <a href="#home">Home</a>
+          <a href="#about">About Us</a>
+          <a href="#courses">Courses</a>
+          <a href="#benefits">Why Placify</a>
+          <a href="#contact">Contact</a>
+          ${user
+            ? `<button class="nav-button" id="goDashBtn">${esc(user.role.toUpperCase())} Dashboard ↗</button>`
+            : `<button class="nav-login" id="goLoginBtn">Login</button>
+               <button class="nav-button" id="goRegisterBtn">Register</button>`
+          }
+        </nav>
+      </header>
+
+      <main>
+        <!-- HERO -->
+        <section class="hero section-wrap" id="home">
+          <div class="hero-content">
+            <div class="eyebrow"><span></span> Training • Learning • Growth</div>
+            <h1>Become Industry<br>Ready With <span>Placify.</span></h1>
+            <p>Learn from experts, build real projects, attend live Google Meet classes, and grow your career with real-time progress tracking and placement support.</p>
+            <div class="hero-buttons">
+              <a href="#courses" class="primary-btn">Explore Courses →</a>
+              <button class="secondary-btn" id="heroAuthBtn" style="background:none;border-top:none;border-left:none;border-right:none;">
+                ${user ? "Open My Dashboard ↗" : "Student Login / Register ↗"}
+              </button>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat"><strong>${Math.max(stats.students, 5)}+</strong><small>Active Learners</small></div>
+              <div class="hero-stat"><strong>${stats.courses}</strong><small>Live Courses</small></div>
+              <div class="hero-stat"><strong>${Math.max(stats.trainers, 2)}+</strong><small>Expert Trainers</small></div>
+              <div class="hero-stat"><strong>1000+</strong><small>Concurrent Capacity</small></div>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <div class="hero-image">
+              <img src="assets/poster.jpeg" alt="Placify Institute — Learn, Practice, Grow">
+            </div>
+            <div class="floating-card card-one">
+              <div class="fc-icon">▶</div>
+              <div><strong>Live Google Meet</strong><small>Interactive classes</small></div>
+            </div>
+            <div class="floating-card card-two">
+              <div class="fc-icon">✓</div>
+              <div><strong>Verified Certificates</strong><small>Admin approved</small></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TICKER -->
+        <section class="ticker" aria-hidden="true">
+          <div class="ticker-content">
+            <span>LEARN WITH PURPOSE ✳</span>
+            <span>PRACTICE WITH CONFIDENCE ✳</span>
+            <span>BUILD REAL PROJECTS ✳</span>
+            <span>GET PLACED ✳</span>
+            <span>LIVE GOOGLE MEET CLASSES ✳</span>
+            <span>LEARN WITH PURPOSE ✳</span>
+            <span>PRACTICE WITH CONFIDENCE ✳</span>
+            <span>BUILD REAL PROJECTS ✳</span>
+            <span>GET PLACED ✳</span>
+          </div>
+        </section>
+
+        <!-- COMPLETE 5-ROLE FLOW -->
+        <section class="flow-strip section-wrap" id="flow">
+          <div class="eyebrow"><span></span> Complete Platform Flow</div>
+          <h2>One platform. <span>Every role connected.</span></h2>
+          <div class="flow-grid">
+            <div class="flow-card">
+              <div class="flow-card-head">Home Page</div>
+              <ul>
+                <li>Course Catalog</li><li>Real-Time Updates</li><li>Enquiry to Admin</li><li>Login / Register</li>
+              </ul>
+            </div>
+            <div class="flow-card">
+              <div class="flow-card-head">Student Flow</div>
+              <ul>
+                <li>Register & OTP</li><li>Enroll Courses</li><li>Attend Meet Classes</li><li>Submit Assignments</li><li>Track Progress & Cert</li>
+              </ul>
+            </div>
+            <div class="flow-card">
+              <div class="flow-card-head">Trainer Flow</div>
+              <ul>
+                <li>Upload Videos</li><li>Upload Notes</li><li>Create Assignment</li><li>Mark Attendance</li><li>Review Projects</li>
+              </ul>
+            </div>
+            <div class="flow-card">
+              <div class="flow-card-head">Admin Flow</div>
+              <ul>
+                <li>Manage Students + CSV</li><li>Manage Courses</li><li>Manage Trainers</li><li>View Payments</li><li>Approve Certs & Reports</li>
+              </ul>
+            </div>
+            <div class="flow-card">
+              <div class="flow-card-head">HR Flow</div>
+              <ul>
+                <li>Monitor Students</li><li>View Performance</li><li>Manage Jobs</li><li>Track Applicants</li><li>Export Reports</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section class="about section-wrap" id="about">
+          <div>
+            <div class="eyebrow"><span></span> A Little About Us</div>
+            <h2>Big goals begin<br>with <span>small steps.</span></h2>
+          </div>
+          <div class="about-content">
+            <h3>Welcome to Placify Institute!</h3>
+            <p>Placify Institute is a modern EdTech learning space focused on helping students build strong programming foundations, career aptitude, and confident communication skills.</p>
+            <p>Every update from trainers, admins, and HR syncs instantly to your dashboard — live syllabus modules, Google Meet links, attendance rings, assignments, projects, and job openings.</p>
+            <a href="#contact" class="text-link">Start a conversation ↗</a>
+          </div>
+          <div class="values">
+            <div class="value-card"><small>01</small><div class="value-icon">✳</div><h3>Learn</h3><p>Structured syllabus modules with videos, notes, and live mentorship.</p></div>
+            <div class="value-card red-card"><small>02</small><div class="value-icon">↗</div><h3>Practice</h3><p>Hands-on assignments, real-world projects, and instant trainer feedback.</p></div>
+            <div class="value-card"><small>03</small><div class="value-icon">✦</div><h3>Grow</h3><p>Attendance tracking, verified certificates, and HR placement drives.</p></div>
+          </div>
+        </section>
+
+        <!-- COURSES (Live from DB) -->
+        <section class="courses" id="courses">
+          <div class="section-wrap">
+            <div class="courses-heading">
+              <div>
+                <div class="eyebrow"><span></span> Find Your Learning Path</div>
+                <h2>Skills for the<br><span>next version of you.</span></h2>
+              </div>
+              <p>All courses below are loaded live from our database. Admin updates, new courses, fees, and syllabus changes appear here in real time.</p>
+            </div>
+            <div class="course-search-bar">
+              <input type="search" id="publicCourseSearch" placeholder="Search Java, Python, Aptitude, Communication..." value="${esc(courseSearchQuery)}">
+              <span class="live-pill">Live Catalog</span>
+            </div>
+            <div class="course-grid" id="publicCourseGrid">
+              ${renderCourseCards(filtered)}
+            </div>
+          </div>
+        </section>
+
+        <!-- BENEFITS -->
+        <section class="benefits section-wrap" id="benefits">
+          <div class="benefits-heading">
+            <div class="eyebrow"><span></span> The Placify Promise</div>
+            <h2>Learning that<br>moves <span>you forward.</span></h2>
+            <p>Built for speed, reliability, and 1,000+ simultaneous learners with zero crashes and full real-time sync.</p>
+            <a href="#contact" class="dark-btn">Talk to Our Team ↗</a>
+          </div>
+          <div class="benefit-list">
+            <div class="benefit-item"><div class="benefit-icon">♙</div><div><h3>Expert Trainers</h3><p>Guidance, video lessons, notes & assignment grading from mentors.</p></div><span>↗</span></div>
+            <div class="benefit-item"><div class="benefit-icon">▷</div><div><h3>Online Classes (Google Meet)</h3><p>One-click Join Meeting cards with live session status.</p></div><span>↗</span></div>
+            <div class="benefit-item"><div class="benefit-icon">✹</div><div><h3>Verified Certificate</h3><p>Downloadable, printable certificate after admin approval.</p></div><span>↗</span></div>
+            <div class="benefit-item"><div class="benefit-icon">₹</div><div><h3>Affordable Fee & HR Support</h3><p>Transparent fee receipts plus direct HR job board access.</p></div><span>↗</span></div>
+          </div>
+        </section>
+
+        <!-- QUOTE -->
+        <section class="quote-section">
+          <div class="section-wrap">
+            <div class="quote-mark">“</div>
+            <h2>Be skilled.<br><span>Be confident.</span></h2>
+            <small>LEARN • UPSKILL • GET PLACED</small>
+          </div>
+        </section>
+
+        <!-- CONTACT -->
+        <section class="contact section-wrap" id="contact">
+          <div class="contact-content">
+            <div class="eyebrow"><span></span> Your Journey Starts Here</div>
+            <h2>Have a goal?<br><span>Let's talk.</span></h2>
+            <p>Submit your enquiry directly to the Placify Admin Dashboard in real time. Our team will reach out with batch timings and next steps.</p>
+            <div class="contact-links">
+              <a class="contact-info-pill" href="${esc(publicInfo.map_url || "https://maps.google.com/?q=Chennai")}" target="_blank" rel="noopener">📍 ${esc(publicInfo.address || "Chennai, Tamil Nadu, India")} — View Map ↗</a>
+              <a class="contact-info-pill" href="mailto:${esc(publicInfo.email || "admissions@placify.edu")}">✉ ${esc(publicInfo.email || "admissions@placify.edu")}</a>
+              <a class="contact-info-pill" href="${esc(publicInfo.instagram_url || "https://www.instagram.com/placify.institute/")}" target="_blank" rel="noopener">◎ Follow @placify.institute ↗</a>
+            </div>
+          </div>
+
+          <form class="enquiry-form" id="enquiryForm">
+            <h3>Send an Enquiry</h3>
+            <p>Saved directly to the Admin Enquiries panel in real time.</p>
+            <div class="form-field">
+              <label for="enqName">Your Name</label>
+              <input id="enqName" name="name" required placeholder="Enter your full name">
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label for="enqEmail">Email Address</label>
+                <input id="enqEmail" type="email" name="email" required placeholder="you@example.com">
+              </div>
+              <div class="form-field">
+                <label for="enqPhone">Phone Number</label>
+                <input id="enqPhone" type="tel" name="phone" required placeholder="+91 ...">
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="enqCourse">Interested Course</label>
+              <select id="enqCourse" name="course" required>
+                <option value="">Select a course</option>
+                ${publicCourses.map((c) => `<option value="${esc(c.title)}">${esc(c.title)}</option>`).join("")}
+                <option value="General Enquiry">General Enquiry</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="enqMsg">Message (Optional)</label>
+              <textarea id="enqMsg" name="message" rows="2" placeholder="Preferred batch timing or question..."></textarea>
+            </div>
+            <button type="submit" class="primary-btn" style="width:100%;">Send Enquiry to Admin ↗</button>
+            <p class="form-status" id="enqStatus"></p>
+          </form>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="section-wrap footer-content">
+          <div class="footer-brand">
+            <div class="brand">
+              <span class="brand-mark">P</span>
+              <span class="brand-text"><strong style="color:#fff;">Placify</strong><small style="color:#d3c4c3;">Institute</small></span>
+            </div>
+            <p>Shaping your skills for success.</p>
+            <div class="footer-badges">
+              <span class="footer-badge">Build Skills</span>
+              <span class="footer-badge">Grow Your Career</span>
+              <span class="footer-badge">Get Placed</span>
+            </div>
+          </div>
+          <div class="footer-column">
+            <h4>Explore</h4>
+            <a href="#about">About Placify</a>
+            <a href="#courses">Our Courses</a>
+            <a href="#benefits">Why Placify</a>
+            <a href="#flow">Platform Flow</a>
+          </div>
+          <div class="footer-column">
+            <h4>Portals</h4>
+            <button data-auth-jump="login">Student Login</button>
+            <button data-auth-jump="register">Student Register</button>
+            <button data-auth-jump="login">Trainer / Admin Login</button>
+            <button data-auth-jump="login">HR / Owner Portal</button>
+          </div>
+          <div class="footer-slogan">Your Future<br><span>Starts Here...</span></div>
+        </div>
+        <div class="section-wrap footer-bottom">
+          <p>© ${new Date().getFullYear()} Placify Institute by Tharun. All rights reserved.</p>
+          <p>Real-Time EdTech Platform • Built for Scale</p>
+        </div>
+      </footer>
+    `;
+
+    // Bind events
+    const toggle = document.getElementById("menuToggle");
+    const nav = document.getElementById("navLinks");
+    toggle?.addEventListener("click", () => nav.classList.toggle("open"));
+    nav?.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => nav.classList.remove("open")));
+
+    document.getElementById("goLoginBtn")?.addEventListener("click", () => openAuth("login"));
+    document.getElementById("goRegisterBtn")?.addEventListener("click", () => openAuth("register"));
+    document.getElementById("goDashBtn")?.addEventListener("click", () => routeToRoleDashboard(user.role));
+    document.getElementById("heroAuthBtn")?.addEventListener("click", () => user ? routeToRoleDashboard(user.role) : openAuth("login"));
+    app.querySelectorAll("[data-auth-jump]").forEach((btn) => btn.addEventListener("click", () => openAuth(btn.dataset.authJump)));
+
+    document.getElementById("publicCourseSearch")?.addEventListener("input", (e) => {
+      courseSearchQuery = e.target.value;
+      const list = publicCourses.filter((c) => `${c.title} ${c.category} ${c.short_desc}`.toLowerCase().includes(courseSearchQuery.toLowerCase()));
+      document.getElementById("publicCourseGrid").innerHTML = renderCourseCards(list);
+      bindCourseCardButtons();
+    });
+
+    bindCourseCardButtons();
+
+    document.getElementById("enquiryForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const btn = form.querySelector("button[type=submit]");
+      const statusEl = document.getElementById("enqStatus");
+      btn.disabled = true;
+      try {
+        const res = await api("/api/enquiries", {
+          method: "POST",
+          body: {
+            name: form.name.value,
+            email: form.email.value,
+            phone: form.phone.value,
+            course: form.course.value,
+            message: form.message.value,
+          },
+        });
+        statusEl.style.color = "var(--green)";
+        statusEl.textContent = "✓ " + res.message;
+        form.reset();
+        toast("Enquiry sent to Admin live!", "success");
+      } catch (err) {
+        statusEl.style.color = "var(--red)";
+        statusEl.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function renderCourseCards(list) {
+    if (!list.length) {
+      return `<div class="empty-state" style="grid-column:1/-1;"><strong>No matching courses found</strong>Try searching for Java, Python, Aptitude, or Communication.</div>`;
+    }
+    return list.map((c, idx) => `
+      <div class="course-card ${c.is_featured ? "dark-course" : ""}">
+        <div class="course-top">
+          <div class="course-icon" style="background:${esc(c.accent_color || "#c91424")};">${esc(c.icon_label || c.title.slice(0, 2))}</div>
+          <small>0${idx + 1} / ${esc(c.category)}</small>
+        </div>
+        <h3>${esc(c.title)}</h3>
+        <p>${esc(c.short_desc)}</p>
+        <div class="course-meta">
+          <span class="course-chip">${esc(c.duration)}</span>
+          <span class="course-chip">${esc(c.module_count || 0)} Modules</span>
+        </div>
+        <div class="course-price">${formatINR(c.fee)}</div>
+        <div class="course-actions">
+          <button class="outline-btn" data-view-course="${c.id}">Syllabus</button>
+          <button class="primary-btn" data-enquire-course="${esc(c.title)}">Enroll ↗</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function bindCourseCardButtons() {
+    document.querySelectorAll("[data-view-course]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          const { course } = await api(`/api/public/courses/${btn.dataset.viewCourse}`);
+          openModal(`${course.title} — Course Overview`, `
+            <p style="color:var(--muted);font-size:14px;margin-bottom:14px;">${esc(course.description || course.short_desc)}</p>
+            <div class="kpi-grid cols-3" style="margin-bottom:16px;">
+              <div class="kpi-card tint-red"><div class="kpi-label">Duration</div><div style="font-weight:800;margin-top:4px;">${esc(course.duration)}</div></div>
+              <div class="kpi-card tint-blue"><div class="kpi-label">Level</div><div style="font-weight:800;margin-top:4px;">${esc(course.level)}</div></div>
+              <div class="kpi-card tint-green"><div class="kpi-label">Course Fee</div><div style="font-weight:800;margin-top:4px;">${formatINR(course.fee)}</div></div>
+            </div>
+            <h4 style="margin-bottom:10px;font-family:'Playfair Display',serif;">Course Syllabus (${(course.modules || []).length} Modules)</h4>
+            <div class="syllabus-list">
+              ${(course.modules || []).map((m) => `
+                <div class="syllabus-item">
+                  <div class="syllabus-head" style="cursor:default;">
+                    <div class="syllabus-left"><span class="syllabus-dot">${m.module_no}</span><div><strong style="font-size:13px;">${esc(m.title)}</strong><div style="font-size:11px;color:var(--muted);">${esc(m.description)}</div></div></div>
+                    <span class="badge badge-gray">${m.duration_hours} hrs</span>
+                  </div>
+                </div>
+              `).join("") || "<p style='color:var(--muted);font-size:13px;'>Modules will be published soon.</p>"}
+            </div>
+            <div class="modal-actions">
+              <button class="outline-btn" id="closeCourseModalBtn">Close</button>
+              <button class="primary-btn" id="enrollFromModalBtn">Enroll / Login ↗</button>
+            </div>
+          `, {
+            wide: true,
+            onOpen: (root) => {
+              root.querySelector("#closeCourseModalBtn").onclick = closeModal;
+              root.querySelector("#enrollFromModalBtn").onclick = () => {
+                closeModal();
+                const user = getUser();
+                if (user && user.role === "student") {
+                  routeToRoleDashboard("student", "courses");
+                } else {
+                  openAuth("register");
+                }
+              };
+            }
+          });
+        } catch (err) {
+          toast(err.message, "error");
+        }
+      });
+    });
+
+    document.querySelectorAll("[data-enquire-course]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const user = getUser();
+        if (user && user.role === "student") {
+          routeToRoleDashboard("student", "courses");
+        } else {
+          const sel = document.getElementById("enqCourse");
+          if (sel) sel.value = btn.dataset.enquireCourse;
+          document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    });
+  }
+
+  function openAuth(mode = "login") {
+    authMode = mode;
+    currentRoute = "auth";
+    renderAuth();
+  }
+
+  function renderAuth() {
+    const app = document.getElementById("app");
+    app.innerHTML = `
+      <div class="auth-shell">
+        <div class="auth-topbar">
+          ${brandHtml()}
+          <button class="outline-btn" id="backHomeBtn">← Back to Home</button>
+        </div>
+        <div class="auth-main">
+          <div class="auth-side">
+            <div class="eyebrow"><span></span> Unified Role Portal</div>
+            <h1>Learn today.<br><span>Lead tomorrow.</span></h1>
+            <p>One secure login portal for Students, Trainers, Admin, HR, and Owner. The server verifies your role and opens your exact real-time dashboard.</p>
+            <div class="auth-features">
+              <div class="auth-feat"><strong>Students</strong><small>Courses, Syllabus, Meet, Assignments, Cert</small></div>
+              <div class="auth-feat"><strong>Trainers</strong><small>Videos, Notes, Attendance & Grading</small></div>
+              <div class="auth-feat"><strong>Admin & Owner</strong><small>Full CRUD, CSV Import, Fees & Reports</small></div>
+              <div class="auth-feat"><strong>HR Panel</strong><small>Performance Charts & Job Postings</small></div>
+            </div>
+          </div>
+
+          <div class="auth-card">
+            <div class="auth-tabs">
+              <button class="auth-tab ${authMode === "login" || authMode === "forgot" ? "active" : ""}" id="tabLogin">Login</button>
+              <button class="auth-tab ${authMode === "register" || authMode === "otp" ? "active" : ""}" id="tabRegister">Student Register</button>
+            </div>
+            <div id="authFormHost"></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("backHomeBtn").onclick = () => { currentRoute = "home"; renderHome(); };
+    document.querySelector("[data-nav=home]")?.addEventListener("click", (e) => { e.preventDefault(); currentRoute = "home"; renderHome(); });
+    document.getElementById("tabLogin").onclick = () => { authMode = "login"; renderAuth(); };
+    document.getElementById("tabRegister").onclick = () => { authMode = "register"; renderAuth(); };
+
+    const host = document.getElementById("authFormHost");
+    if (authMode === "login") renderLoginForm(host);
+    else if (authMode === "register") renderRegisterForm(host);
+    else if (authMode === "otp") renderOtpForm(host);
+    else renderForgotForm(host);
+  }
+
+  function renderLoginForm(host) {
+    host.innerHTML = `
+      <h2>Welcome Back</h2>
+      <p class="sub">Enter your email & password to open your dashboard.</p>
+      <form id="loginForm">
+        <div class="form-field">
+          <label>Email Address</label>
+          <input type="email" id="loginEmail" required placeholder="you@placify.edu">
+        </div>
+        <div class="form-field">
+          <label>Password</label>
+          <input type="password" id="loginPassword" required placeholder="Enter password">
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+          <button type="button" id="forgotLink" style="background:none;border:none;color:var(--red);font-size:12px;font-weight:700;">Forgot password?</button>
+        </div>
+        <button type="submit" class="primary-btn" style="width:100%;">Login to Dashboard ↗</button>
+      </form>
+      <div class="demo-box">
+        <div class="demo-box-title">Quick Demo Logins (Password: Placify@123)</div>
+        <div class="demo-grid">
+          <button type="button" class="demo-chip" data-demo="student@placify.edu">Student</button>
+          <button type="button" class="demo-chip" data-demo="trainer@placify.edu">Trainer</button>
+          <button type="button" class="demo-chip" data-demo="admin@placify.edu">Admin</button>
+          <button type="button" class="demo-chip" data-demo="hr@placify.edu">HR</button>
+          <button type="button" class="demo-chip" data-demo="owner@placify.edu">Owner</button>
+        </div>
+      </div>
+    `;
+    host.querySelector("#forgotLink").onclick = () => { authMode = "forgot"; renderAuth(); };
+    host.querySelectorAll("[data-demo]").forEach((btn) => {
+      btn.onclick = () => {
+        host.querySelector("#loginEmail").value = btn.dataset.demo;
+        host.querySelector("#loginPassword").value = "Placify@123";
+      };
+    });
+    host.querySelector("#loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector("button[type=submit]");
+      btn.disabled = true;
+      try {
+        const res = await api("/api/auth/login", {
+          method: "POST",
+          body: {
+            email: host.querySelector("#loginEmail").value,
+            password: host.querySelector("#loginPassword").value,
+          },
+        });
+        setSession(res.token, res.user);
+        startRealtime();
+        toast(`Welcome, ${res.user.name}!`, "success");
+        routeToRoleDashboard(res.user.role);
+      } catch (err) {
+        toast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  }
+
+  function renderRegisterForm(host) {
+    host.innerHTML = `
+      <h2>Create Student Account</h2>
+      <p class="sub">Only students self-register. Admin creates Trainer & HR accounts.</p>
+      <form id="registerForm">
+        <div class="form-field">
+          <label>Full Name</label>
+          <input id="regName" required placeholder="Your full name">
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label>Email</label>
+            <input type="email" id="regEmail" required placeholder="you@college.edu">
+          </div>
+          <div class="form-field">
+            <label>Phone</label>
+            <input type="tel" id="regPhone" required placeholder="+91 ...">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label>College</label>
+            <input id="regCollege" placeholder="College name">
+          </div>
+          <div class="form-field">
+            <label>Department</label>
+            <input id="regDept" placeholder="CSE / IT / ECE">
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Interested Course</label>
+          <select id="regCourse">
+            <option value="">Choose later</option>
+            ${publicCourses.map((c) => `<option value="${c.id}">${esc(c.title)} (${formatINR(c.fee)})</option>`).join("")}
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Password (6+ characters)</label>
+          <input type="password" id="regPassword" minlength="6" required placeholder="Create password">
+        </div>
+        <button type="submit" class="primary-btn" style="width:100%;">Continue & Verify Email →</button>
+      </form>
+    `;
+    host.querySelector("#registerForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector("button[type=submit]");
+      btn.disabled = true;
+      try {
+        const res = await api("/api/auth/register", {
+          method: "POST",
+          body: {
+            name: host.querySelector("#regName").value,
+            email: host.querySelector("#regEmail").value,
+            phone: host.querySelector("#regPhone").value,
+            college: host.querySelector("#regCollege").value,
+            department: host.querySelector("#regDept").value,
+            course_id: host.querySelector("#regCourse").value || null,
+            password: host.querySelector("#regPassword").value,
+          },
+        });
+        pendingEmail = res.email;
+        pendingDevOtp = res.dev_otp || "";
+        authMode = "otp";
+        toast(res.message, "success");
+        renderAuth();
+      } catch (err) {
+        toast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  }
+
+  function renderOtpForm(host) {
+    host.innerHTML = `
+      <h2>Verify Your Email</h2>
+      <p class="sub">Enter the 6-digit OTP code sent to <strong>${esc(pendingEmail)}</strong>.</p>
+      ${pendingDevOtp ? `<div class="otp-banner">Verification Code (Preview Mode): <strong>${esc(pendingDevOtp)}</strong></div>` : ""}
+      <form id="otpForm">
+        <div class="form-field">
+          <label>6-Digit Verification Code</label>
+          <input id="otpCode" maxlength="6" required placeholder="123456" value="${esc(pendingDevOtp)}" style="letter-spacing:4px;font-weight:800;text-align:center;font-size:18px;">
+        </div>
+        <button type="submit" class="primary-btn" style="width:100%;">Verify & Open Dashboard ✓</button>
+      </form>
+    `;
+    host.querySelector("#otpForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api("/api/auth/verify-otp", {
+          method: "POST",
+          body: { email: pendingEmail, code: host.querySelector("#otpCode").value.trim() },
+        });
+        setSession(res.token, res.user);
+        startRealtime();
+        toast(res.message, "success");
+        routeToRoleDashboard(res.user.role);
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    };
+  }
+
+  function renderForgotForm(host) {
+    host.innerHTML = `
+      <h2>Reset Password</h2>
+      <p class="sub">Get a reset code to set a new password securely.</p>
+      <form id="forgotReqForm">
+        <div class="form-field">
+          <label>Account Email</label>
+          <input type="email" id="fpEmail" required placeholder="you@placify.edu">
+        </div>
+        <button type="submit" class="outline-btn" style="width:100%;margin-bottom:16px;">Send Reset Code</button>
+      </form>
+      <div id="fpResetWrap" class="hidden">
+        <div id="fpOtpBanner" class="otp-banner hidden"></div>
+        <form id="fpResetForm">
+          <div class="form-field"><label>6-Digit Code</label><input id="fpCode" required></div>
+          <div class="form-field"><label>New Password</label><input type="password" id="fpNewPw" minlength="6" required></div>
+          <button type="submit" class="primary-btn" style="width:100%;">Update Password</button>
+        </form>
+      </div>
+    `;
+    host.querySelector("#forgotReqForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const email = host.querySelector("#fpEmail").value;
+      try {
+        const res = await api("/api/auth/forgot-password", { method: "POST", body: { email } });
+        toast(res.message, "info");
+        host.querySelector("#fpResetWrap").classList.remove("hidden");
+        if (res.dev_otp) {
+          const b = host.querySelector("#fpOtpBanner");
+          b.classList.remove("hidden");
+          b.innerHTML = `Reset Code (Preview Mode): <strong>${esc(res.dev_otp)}</strong>`;
+          host.querySelector("#fpCode").value = res.dev_otp;
+        }
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    };
+    host.querySelector("#fpResetForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api("/api/auth/reset-password", {
+          method: "POST",
+          body: {
+            email: host.querySelector("#fpEmail").value,
+            code: host.querySelector("#fpCode").value,
+            new_password: host.querySelector("#fpNewPw").value,
+          },
+        });
+        toast(res.message, "success");
+        authMode = "login";
+        renderAuth();
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    };
+  }
+
+  function routeToRoleDashboard(role, tab = null) {
+    currentRoute = "dashboard";
+    if (role === "student") window.StudentPortal.mount(tab || "dashboard");
+    else if (role === "trainer") window.TrainerPortal.mount(tab || "overview");
+    else if (role === "hr") window.HrPortal.mount(tab || "dashboard");
+    else if (role === "admin" || role === "owner") window.AdminPortal.mount(tab || "dashboard");
+    else { currentRoute = "home"; renderHome(); }
+  }
+
+  function logout() {
+    clearSession();
+    toast("Logged out successfully.", "info");
+    currentRoute = "home";
+    renderHome();
+  }
+
+  async function loadPublicData() {
+    try {
+      const [infoRes, courseRes] = await Promise.all([
+        api("/api/public/info"),
+        api("/api/public/courses"),
+      ]);
+      publicInfo = infoRes;
+      publicCourses = courseRes.courses || [];
+    } catch { /* silent fallback */ }
+  }
+
+  async function init() {
+    await loadPublicData();
+    startRealtime();
+    onRealtime(async (ev) => {
+      if (["courses", "students", "jobs"].includes(ev.topic) && currentRoute === "home") {
+        await loadPublicData();
+        const grid = document.getElementById("publicCourseGrid");
+        if (grid) {
+          const filtered = publicCourses.filter((c) => !courseSearchQuery || `${c.title} ${c.category} ${c.short_desc}`.toLowerCase().includes(courseSearchQuery.toLowerCase()));
+          grid.innerHTML = renderCourseCards(filtered);
+          bindCourseCardButtons();
+        }
+      }
+    });
+
+    const user = getUser();
+    if (user && window.Placify.getToken()) {
+      try {
+        const res = await api("/api/auth/me");
+        window.Placify.updateUser(res.user);
+        routeToRoleDashboard(res.user.role);
+        return;
+      } catch {
+        clearSession();
+      }
+    }
+    renderHome();
+  }
+
+  // Shared sidebar shell builder used by Student, Trainer, Admin, HR & Owner portals
+  function renderDashShell({ roleLabel, navItems, activeKey, title, onNav, contentHtml }) {
+    const user = getUser() || { name: "User", role: roleLabel };
+    const initials = (user.name || "P").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+    const app = document.getElementById("app");
+    app.innerHTML = `
+      <div class="dash-shell">
+        <aside class="dash-sidebar" id="dashSidebar">
+          <div class="dash-brand">
+            <span class="brand-mark" style="width:36px;height:36px;font-size:19px;">P</span>
+            <span class="brand-text"><strong style="font-size:19px;">Placify</strong><small>Portal</small></span>
+          </div>
+          <div class="dash-user-card">
+            <div class="dash-avatar">${esc(initials)}</div>
+            <div class="dash-user-info">
+              <strong>${esc(user.name)}</strong>
+              <span>${esc(roleLabel)}</span>
+            </div>
+          </div>
+          <nav class="dash-nav">
+            ${navItems.map((it) => `
+              <button class="dash-nav-btn ${it.key === activeKey ? "active" : ""}" data-dnav="${esc(it.key)}">
+                <span class="ni">${it.icon}</span><span>${esc(it.label)}</span>
+              </button>
+            `).join("")}
+          </nav>
+          <button class="dash-logout" id="dashLogoutBtn">↩ Logout</button>
+        </aside>
+
+        <div class="dash-main">
+          <header class="dash-topbar">
+            <div class="dash-topbar-left">
+              <button class="dash-mobile-btn" id="dashMobileBtn" aria-label="Menu">☰</button>
+              <h1>${esc(title)}</h1>
+            </div>
+            <div class="dash-topbar-right">
+              <span class="live-pill">Real-Time Sync</span>
+              <button class="btn-sm" id="dashHomeBtn">🌐 Home</button>
+            </div>
+          </header>
+          <main class="dash-content" id="dashBody">${contentHtml || '<div class="empty-state">Loading...</div>'}</main>
+        </div>
+      </div>
+    `;
+
+    const sidebar = document.getElementById("dashSidebar");
+    document.getElementById("dashMobileBtn")?.addEventListener("click", () => sidebar.classList.toggle("open"));
+    document.getElementById("dashLogoutBtn")?.addEventListener("click", logout);
+    document.getElementById("dashHomeBtn")?.addEventListener("click", () => { currentRoute = "home"; loadPublicData().then(renderHome); });
+    app.querySelectorAll("[data-dnav]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sidebar.classList.remove("open");
+        onNav(btn.dataset.dnav);
+      });
+    });
+  }
+
+  return { init, renderHome, openAuth, logout, renderDashShell, routeToRoleDashboard, getPublicCourses: () => publicCourses };
+})();
+
+document.addEventListener("DOMContentLoaded", () => window.PlacifyApp.init());
