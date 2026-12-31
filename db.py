@@ -1,6 +1,7 @@
 """High-concurrency database layer supporting SQLite (WAL mode) and MySQL (Connection Pool)."""
 import sqlite3
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -10,6 +11,7 @@ from config import Config
 _mysql_pool = None
 _pool_lock = threading.Lock()
 _sqlite_local = threading.local()
+_sqlite_write_lock = threading.RLock()
 _init_lock = threading.Lock()
 _initialized = False
 
@@ -149,13 +151,22 @@ def execute(sql: str, params: Sequence[Any] = ()) -> int:
         finally:
             conn.close()
     conn = _get_sqlite_conn()
-    try:
-        cur = conn.execute(adapted, params)
-        conn.commit()
-        return cur.lastrowid if adapted.lstrip().upper().startswith("INSERT") else cur.rowcount
-    except Exception:
-        conn.rollback()
-        raise
+    is_insert = adapted.lstrip().upper().startswith("INSERT")
+    with _sqlite_write_lock:
+        for attempt in range(5):
+            try:
+                cur = conn.execute(adapted, params)
+                conn.commit()
+                return cur.lastrowid if is_insert else cur.rowcount
+            except sqlite3.OperationalError as exc:
+                conn.rollback()
+                if ("locked" in str(exc).lower() or "busy" in str(exc).lower()) and attempt < 4:
+                    time.sleep(0.05 * (attempt + 1))
+                    continue
+                raise
+            except Exception:
+                conn.rollback()
+                raise
 
 
 def execute_many(sql: str, param_list: Sequence[Tuple[Any, ...]]) -> int:
@@ -178,13 +189,21 @@ def execute_many(sql: str, param_list: Sequence[Tuple[Any, ...]]) -> int:
         finally:
             conn.close()
     conn = _get_sqlite_conn()
-    try:
-        cur = conn.executemany(adapted, param_list)
-        conn.commit()
-        return cur.rowcount
-    except Exception:
-        conn.rollback()
-        raise
+    with _sqlite_write_lock:
+        for attempt in range(5):
+            try:
+                cur = conn.executemany(adapted, param_list)
+                conn.commit()
+                return cur.rowcount
+            except sqlite3.OperationalError as exc:
+                conn.rollback()
+                if ("locked" in str(exc).lower() or "busy" in str(exc).lower()) and attempt < 4:
+                    time.sleep(0.05 * (attempt + 1))
+                    continue
+                raise
+            except Exception:
+                conn.rollback()
+                raise
 
 
 def scalar(sql: str, params: Sequence[Any] = (), default: Any = 0) -> Any:

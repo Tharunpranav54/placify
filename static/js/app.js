@@ -732,7 +732,7 @@ window.PlacifyApp = (function () {
     await loadPublicData();
     startRealtime();
     onRealtime(async (ev) => {
-      if (["courses", "students", "jobs"].includes(ev.topic) && currentRoute === "home") {
+      if (["sync", "courses", "students", "jobs"].includes(ev.topic) && currentRoute === "home") {
         await loadPublicData();
         const grid = document.getElementById("publicCourseGrid");
         if (grid) {

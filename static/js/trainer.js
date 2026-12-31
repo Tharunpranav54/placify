@@ -32,7 +32,7 @@ window.TrainerPortal = (function () {
     activeTab = tab;
     if (unsubscribe) unsubscribe();
     unsubscribe = onRealtime((ev) => {
-      if (["materials", "assignments", "submissions", "attendance", "classes", "projects", "students", "courses"].includes(ev.topic)) {
+      if (["sync", "materials", "assignments", "submissions", "attendance", "classes", "projects", "students", "courses"].includes(ev.topic)) {
         render();
       }
     });

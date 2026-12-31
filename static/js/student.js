@@ -37,7 +37,7 @@ window.StudentPortal = (function () {
     activeTab = tab;
     if (unsubscribe) unsubscribe();
     unsubscribe = onRealtime((ev) => {
-      if (["courses", "materials", "assignments", "submissions", "attendance", "classes", "projects", "certificates", "notices", "jobs", "progress"].includes(ev.topic)) {
+      if (["sync", "courses", "materials", "assignments", "submissions", "attendance", "classes", "projects", "certificates", "notices", "jobs", "progress"].includes(ev.topic)) {
         render();
       }
     });
