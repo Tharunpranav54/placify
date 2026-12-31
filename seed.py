@@ -91,15 +91,35 @@ def seed_if_empty() -> None:
              ("Module 3 - Logical Reasoning", "Seating arrangements, syllogisms, blood relations, and puzzles.", 5),
              ("Module 4 - Data Interpretation", "Tables, bar charts, pie charts, and placement mock tests.", 4),
          ]),
-        ("communication", "Communication", "CAREER SKILLS",
+        ("communication", "Communicative English", "CAREER SKILLS",
          "Express your ideas clearly, speak with confidence and stand out in interviews.",
          "Interactive spoken English, group discussions, resume storytelling, presentation delivery, and 1-on-1 mock HR interviews.",
-         "6 Weeks", "English", "All Levels", "10 Mar 2027", 2499, "Cm", "#853b8e", trainer2_id, 0,
+         "6 Weeks", "English", "All Levels", "10 Mar 2027", 2499, "En", "#853b8e", trainer2_id, 0,
          [
              ("Module 1 - Spoken English Fluency", "Everyday vocabulary, pronunciation, and confident sentence framing.", 4),
              ("Module 2 - Group Discussion", "Structuring points, active listening, and leading discussions politely.", 4),
              ("Module 3 - Presentation Skills", "Storytelling, slide clarity, body language, and Q&A handling.", 4),
              ("Module 4 - Mock HR Interviews", "Self-introduction, STAR method answers, and salary negotiation basics.", 5),
+         ]),
+        ("web-development", "Web Development", "PROGRAMMING",
+         "Build modern responsive websites with HTML, CSS, JavaScript & React basics.",
+         "Hands-on frontend and web deployment course covering semantic HTML5, modern CSS Grid/Flexbox, interactive JavaScript, API integration, and live portfolio projects.",
+         "3 Months", "English / Tamil", "Beginner - Advanced", "25 Feb 2027", 6999, "Wd", "#0f766e", trainer1_id, 0,
+         [
+             ("Module 1 - HTML5 & Semantic Web", "Page structure, forms, accessibility, media, and SEO fundamentals.", 6),
+             ("Module 2 - CSS3 & Responsive Design", "Flexbox, Grid, animations, mobile-first layouts, and Tailwind concepts.", 8),
+             ("Module 3 - JavaScript Essentials", "DOM manipulation, events, async/await, Fetch API, and validation.", 9),
+             ("Module 4 - Frontend Project & Hosting", "Build a responsive full portfolio site and publish live on GitHub/Cloud.", 7),
+         ]),
+        ("soft-skills", "Soft Skills", "CAREER SKILLS",
+         "Master teamwork, leadership, email etiquette, time management & interview confidence.",
+         "Practical workplace readiness program designed to help students succeed in group discussions, corporate communication, resume building, and HR interviews.",
+         "4 Weeks", "English", "All Levels", "15 Mar 2027", 1999, "Ss", "#b45309", trainer2_id, 0,
+         [
+             ("Module 1 - Corporate Etiquette & Body Language", "First impressions, grooming, posture, and workplace professionalism.", 3),
+             ("Module 2 - Resume & LinkedIn Building", "ATS-friendly resumes, project storytelling, and standout LinkedIn profiles.", 4),
+             ("Module 3 - Teamwork & Time Management", "Prioritization, conflict resolution, leadership habits, and productivity.", 3),
+             ("Module 4 - HR Interview Mastery", "Behavioral questions, confidence drills, and offer evaluation basics.", 4),
          ]),
     ]
 
@@ -120,7 +140,7 @@ def seed_if_empty() -> None:
             )
             module_map[cid].append(mid)
 
-    java_id, py_id, apt_id, comm_id = course_ids
+    java_id, py_id, apt_id, comm_id = course_ids[:4]
 
     # 3. Batches
     b_java = execute(

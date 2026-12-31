@@ -448,7 +448,7 @@ img { max-width: 100%; display: block; }
 }
 .course-search-bar input:focus { outline: none; border-color: var(--red); }
 
-.course-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.course-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .course-card {
   background: var(--white);
   padding: 24px 20px;
