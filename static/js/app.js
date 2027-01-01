@@ -693,6 +693,7 @@ window.PlacifyApp = (function () {
   }
 
   function routeToRoleDashboard(role, tab = null) {
+    window.Placify.clearPortalListeners();
     currentRoute = "dashboard";
     if (role === "student") window.StudentPortal.mount(tab || "dashboard");
     else if (role === "trainer") window.TrainerPortal.mount(tab || "overview");
@@ -702,6 +703,7 @@ window.PlacifyApp = (function () {
   }
 
   function logout() {
+    window.Placify.clearPortalListeners();
     clearSession();
     toast("Logged out successfully.", "info");
     currentRoute = "home";
@@ -722,7 +724,7 @@ window.PlacifyApp = (function () {
   async function init() {
     await loadPublicData();
     startRealtime();
-    onRealtime(async (ev) => {
+    const homeListener = async (ev) => {
       if (["sync", "courses", "students", "jobs"].includes(ev.topic) && currentRoute === "home") {
         await loadPublicData();
         const grid = document.getElementById("publicCourseGrid");
@@ -732,7 +734,9 @@ window.PlacifyApp = (function () {
           bindCourseCardButtons();
         }
       }
-    });
+    };
+    homeListener._keepOnRoute = true;
+    onRealtime(homeListener);
 
     const user = getUser();
     if (user && window.Placify.getToken()) {

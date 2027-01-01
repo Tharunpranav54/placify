@@ -123,6 +123,13 @@ window.Placify = (function () {
     return () => sseListeners.delete(fn);
   }
 
+  function clearPortalListeners() {
+    // Keep only root app listener registered via window._placifyKeepListener
+    sseListeners.forEach((fn) => {
+      if (!fn._keepOnRoute) sseListeners.delete(fn);
+    });
+  }
+
   function startRealtime() {
     if (sseSource) return;
     try {
@@ -218,7 +225,7 @@ window.Placify = (function () {
 
   return {
     esc, formatINR, getToken, getUser, setSession, updateUser, clearSession,
-    api, toast, openModal, closeModal, onRealtime, startRealtime, stopRealtime,
+    api, toast, openModal, closeModal, onRealtime, clearPortalListeners, startRealtime, stopRealtime,
     downloadCsv, toEmbedUrl, statusBadge,
   };
 })();
