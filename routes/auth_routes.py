@@ -50,17 +50,33 @@ def register_student():
     phone = (data.get("phone") or "").strip()
     password = data.get("password") or ""
     course_id = data.get("course_id")
+    role = (data.get("role") or "student").strip().lower()
+    invite_code = (data.get("invite_code") or "").strip()
     college = (data.get("college") or "").strip()
     department = (data.get("department") or "").strip()
     degree = (data.get("degree") or "").strip()
     year_of_study = (data.get("year_of_study") or "").strip()
 
+    if role not in ("student", "trainer", "admin", "hr"):
+        return jsonify({"error": "Invalid role selected."}), 400
     if not name or not email or not password:
         return jsonify({"error": "Name, email, and password are required."}), 400
     if not _EMAIL_RE.match(email):
         return jsonify({"error": "Please enter a valid email address."}), 400
     if len(password) < 6:
         return jsonify({"error": "Password must be at least 6 characters."}), 400
+
+    # Security check: Admin / Trainer / HR self-registration requires valid Owner invite code
+    expected_codes = {
+        "admin": Config.ADMIN_INVITE_CODE,
+        "trainer": Config.TRAINER_INVITE_CODE,
+        "hr": Config.HR_INVITE_CODE,
+    }
+    if role in expected_codes:
+        if not invite_code or invite_code != expected_codes[role]:
+            return jsonify({"error": f"Invalid {role.title()} Invite Code. Ask the Owner (Tharun) for your team code."}), 403
+        if role in ("admin", "trainer") and not str(course_id or "").isdigit():
+            return jsonify({"error": f"Please select your assigned course for {role.title()} registration."}), 400
 
     existing = query_one("SELECT id FROM users WHERE email = ?", (email,))
     if existing:
@@ -73,6 +89,7 @@ def register_student():
         "email": email[:191],
         "phone": phone[:40],
         "password_hash": hash_password(password),
+        "role": role,
         "course_id": int(course_id) if str(course_id).isdigit() else None,
         "college": college[:200],
         "department": department[:150],
@@ -123,32 +140,37 @@ def verify_otp():
         return jsonify({"error": "Account already verified. Please login."}), 409
 
     now = utc_now()
+    role = payload.get("role", "student")
+    cid = payload.get("course_id")
+    assigned_cid = cid if role in ("admin", "trainer") else None
+    roll_prefix = {"student": "PLF", "trainer": "TRN", "admin": "ADM", "hr": "HR"}.get(role, "PLF")
     user_id = execute(
-        "INSERT INTO users (name,email,password_hash,role,phone,college,department,degree,year_of_study,roll_no,status,email_verified,created_at,updated_at) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO users (name,email,password_hash,role,phone,college,department,degree,year_of_study,roll_no,status,email_verified,assigned_course_id,created_at,updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
-            payload["name"], payload["email"], payload["password_hash"], "student",
+            payload["name"], payload["email"], payload["password_hash"], role,
             payload.get("phone", ""), payload.get("college", ""), payload.get("department", ""),
             payload.get("degree", ""), payload.get("year_of_study", ""),
-            f"PLF-{datetime.now(timezone.utc).year}-{str(int(datetime.now().timestamp()))[-4:]}",
-            "active", 1, now, now,
+            f"{roll_prefix}-{datetime.now(timezone.utc).year}-{str(int(datetime.now().timestamp()))[-4:]}",
+            "active", 1, assigned_cid, now, now,
         ),
     )
     execute("UPDATE otp_tokens SET used = 1 WHERE id = ?", (row["id"],))
 
-    # Optional initial course enrollment requested during registration
-    cid = payload.get("course_id")
-    if cid and query_one("SELECT id FROM courses WHERE id = ? AND status = 'active'", (cid,)):
+    # Optional initial course enrollment requested during student registration
+    if role == "student" and cid and query_one("SELECT id FROM courses WHERE id = ? AND status = 'active'", (cid,)):
         batch = query_one("SELECT id FROM batches WHERE course_id = ? AND status = 'active' ORDER BY id ASC LIMIT 1", (cid,))
         execute(
             "INSERT INTO enrollments (student_id,course_id,batch_id,status,progress_pct,enrolled_at) VALUES (?,?,?,?,?,?)",
             (user_id, cid, batch["id"] if batch else None, "active", 0, now),
         )
+    elif role == "trainer" and assigned_cid:
+        execute("UPDATE courses SET trainer_id = ? WHERE id = ?", (user_id, assigned_cid))
 
     user = query_one("SELECT * FROM users WHERE id = ?", (user_id,))
     token = create_token(user)
-    hub.publish("students", {"id": user_id})
-    return jsonify({"token": token, "user": public_user(user), "message": "Account verified successfully!"})
+    hub.publish("staff" if role != "student" else "students", {"id": user_id})
+    return jsonify({"token": token, "user": public_user(user), "message": f"{role.title()} account verified successfully!"})
 
 
 @auth_bp.post("/login")

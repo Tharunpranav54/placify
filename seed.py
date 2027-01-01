@@ -2,7 +2,92 @@
 from datetime import datetime, timedelta, timezone
 
 from auth import hash_password
+from config import Config
 from db import execute, query_one, recalc_enrollment_progress, scalar, utc_now
+
+
+def _seed_official_courses(now: str, trainer1_id=None, trainer2_id=None):
+    courses_data = [
+        ("java-full-stack", "Java Full Stack", "PROGRAMMING",
+         "Build strong programming skills with Java, OOPs, Spring Boot & MySQL.",
+         "Master core Java through full stack application development with Spring Boot REST APIs, MySQL database design, and real-time deployment projects.",
+         "3 Months", "English / Tamil", "Beginner - Advanced", "30 Dec 2026", 8999, "Jv", "#c91424", trainer1_id, 0,
+         [
+             ("Module 1 - Java Basics", "JDK setup, data types, loops, arrays, methods, and clean coding practices.", 6),
+             ("Module 2 - OOPs Concepts", "Classes, objects, inheritance, polymorphism, encapsulation, and abstraction.", 8),
+             ("Module 3 - Exception Handling", "Try-catch blocks, custom exceptions, error handling patterns, and debugging.", 5),
+             ("Module 4 - Collections Framework", "List, Set, Map, Iterators, Comparators, and real-time data structures.", 8),
+             ("Module 5 - Multithreading", "Threads, Runnable, synchronization, ExecutorService, and mini project.", 7),
+         ]),
+        ("python-full-stack", "Python Full Stack", "PROGRAMMING",
+         "Code smart, think ahead with Python, Flask APIs, databases & projects.",
+         "Start from Python fundamentals and grow into building scalable web APIs, automation scripts, and SQL-backed applications.",
+         "3 Months", "English / Tamil", "Beginner - Advanced", "15 Jan 2027", 7999, "Py", "#28618b", trainer2_id, 1,
+         [
+             ("Module 1 - Python Fundamentals", "Variables, control flow, strings, lists, tuples, and dictionaries.", 6),
+             ("Module 2 - Functions & Modules", "Reusable functions, lambdas, packages, and virtual environments.", 5),
+             ("Module 3 - OOP in Python", "Classes, dunder methods, inheritance, and clean project structure.", 6),
+             ("Module 4 - Web APIs with Flask", "Routing, REST JSON APIs, database connection, and authentication.", 9),
+             ("Module 5 - Mini Project", "Deploy a live full-stack Python web app with database integration.", 8),
+         ]),
+        ("aptitude", "Aptitude", "CAREER SKILLS",
+         "Sharpen your logical thinking, quantitative speed & placement test accuracy.",
+         "Focused placement-ready training covering quantitative aptitude, logical reasoning, data interpretation, and timed mock assessments.",
+         "2 Months", "English", "All Levels", "20 Feb 2027", 2999, "Ap", "#373b6d", trainer2_id, 0,
+         [
+             ("Module 1 - Percentages & Ratios", "Fast mental shortcuts for percentages, profit/loss, and ratios.", 4),
+             ("Module 2 - Time, Speed & Work", "Pipes, cisterns, trains, boats, and relative speed problems.", 4),
+             ("Module 3 - Logical Reasoning", "Seating arrangements, syllogisms, blood relations, and puzzles.", 5),
+             ("Module 4 - Data Interpretation", "Tables, bar charts, pie charts, and placement mock tests.", 4),
+         ]),
+        ("communication", "Communicative English", "CAREER SKILLS",
+         "Express your ideas clearly, speak with confidence and stand out in interviews.",
+         "Interactive spoken English, group discussions, resume storytelling, presentation delivery, and 1-on-1 mock HR interviews.",
+         "6 Weeks", "English", "All Levels", "10 Mar 2027", 2499, "En", "#853b8e", trainer2_id, 0,
+         [
+             ("Module 1 - Spoken English Fluency", "Everyday vocabulary, pronunciation, and confident sentence framing.", 4),
+             ("Module 2 - Group Discussion", "Structuring points, active listening, and leading discussions politely.", 4),
+             ("Module 3 - Presentation Skills", "Storytelling, slide clarity, body language, and Q&A handling.", 4),
+             ("Module 4 - Mock HR Interviews", "Self-introduction, STAR method answers, and salary negotiation basics.", 5),
+         ]),
+        ("web-development", "Web Development", "PROGRAMMING",
+         "Build modern responsive websites with HTML, CSS, JavaScript & React basics.",
+         "Hands-on frontend and web deployment course covering semantic HTML5, modern CSS Grid/Flexbox, interactive JavaScript, API integration, and live portfolio projects.",
+         "3 Months", "English / Tamil", "Beginner - Advanced", "25 Feb 2027", 6999, "Wd", "#0f766e", trainer1_id, 0,
+         [
+             ("Module 1 - HTML5 & Semantic Web", "Page structure, forms, accessibility, media, and SEO fundamentals.", 6),
+             ("Module 2 - CSS3 & Responsive Design", "Flexbox, Grid, animations, mobile-first layouts, and Tailwind concepts.", 8),
+             ("Module 3 - JavaScript Essentials", "DOM manipulation, events, async/await, Fetch API, and validation.", 9),
+             ("Module 4 - Frontend Project & Hosting", "Build a responsive full portfolio site and publish live on GitHub/Cloud.", 7),
+         ]),
+        ("soft-skills", "Soft Skills", "CAREER SKILLS",
+         "Master teamwork, leadership, email etiquette, time management & interview confidence.",
+         "Practical workplace readiness program designed to help students succeed in group discussions, corporate communication, resume building, and HR interviews.",
+         "4 Weeks", "English", "All Levels", "15 Mar 2027", 1999, "Ss", "#b45309", trainer2_id, 0,
+         [
+             ("Module 1 - Corporate Etiquette & Body Language", "First impressions, grooming, posture, and workplace professionalism.", 3),
+             ("Module 2 - Resume & LinkedIn Building", "ATS-friendly resumes, project storytelling, and standout LinkedIn profiles.", 4),
+             ("Module 3 - Teamwork & Time Management", "Prioritization, conflict resolution, leadership habits, and productivity.", 3),
+             ("Module 4 - HR Interview Mastery", "Behavioral questions, confidence drills, and offer evaluation basics.", 4),
+         ]),
+    ]
+    course_ids = []
+    module_map = {}
+    for slug, title, cat, short_d, desc, dur, lang, lvl, edate, fee, icon, accent, tid, feat, mods in courses_data:
+        cid = execute(
+            "INSERT INTO courses (slug,title,category,short_desc,description,duration,language,level,end_date,fee,icon_label,accent_color,trainer_id,is_featured,status,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (slug, title, cat, short_d, desc, dur, lang, lvl, edate, fee, icon, accent, tid, feat, "active", now, now),
+        )
+        course_ids.append(cid)
+        module_map[cid] = []
+        for idx, (m_title, m_desc, hrs) in enumerate(mods, start=1):
+            mid = execute(
+                "INSERT INTO course_modules (course_id,module_no,title,description,duration_hours,created_at) VALUES (?,?,?,?,?,?)",
+                (cid, idx, m_title, m_desc, hrs, now),
+            )
+            module_map[cid].append(mid)
+    return course_ids, module_map
 
 
 def seed_if_empty() -> None:
@@ -10,6 +95,18 @@ def seed_if_empty() -> None:
         return
 
     now = utc_now()
+
+    # Clean Production Mode: ONLY real Owner account + 6 official courses (ZERO demo rows!)
+    if not Config.SEED_DEMO_DATA:
+        execute(
+            "INSERT INTO users (name,email,password_hash,role,phone,department,status,email_verified,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (Config.OWNER_NAME, Config.OWNER_EMAIL.strip().lower(), hash_password(Config.OWNER_PASSWORD),
+             "owner", Config.INSTITUTE_PHONE, "Leadership", "active", 1, now, now),
+        )
+        _seed_official_courses(now)
+        return
+
     demo_pw = hash_password("Placify@123")
 
     # 1. Core Users (zero personal external names; clean @placify.edu demo accounts)

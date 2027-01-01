@@ -57,6 +57,17 @@ class Config:
     LOGIN_WINDOW_SECONDS = int(os.environ.get("LOGIN_WINDOW_SECONDS", "300"))
     DEV_EXPOSE_OTP = os.environ.get("DEV_EXPOSE_OTP", "true").strip().lower() == "true"
 
+    # Clean Production Mode: set SEED_DEMO_DATA=false before live publish (only 6 courses + Owner account created)
+    SEED_DEMO_DATA = os.environ.get("SEED_DEMO_DATA", "true").strip().lower() == "true"
+    OWNER_NAME = os.environ.get("OWNER_NAME", "Tharun")
+    OWNER_EMAIL = os.environ.get("OWNER_EMAIL", "placify1028@gmail.com")
+    OWNER_PASSWORD = os.environ.get("OWNER_PASSWORD", "Placify@123")
+
+    # Secret Staff Invite Codes (share ONLY with your crew so Admin/Trainer/HR can self-register securely)
+    ADMIN_INVITE_CODE = os.environ.get("ADMIN_INVITE_CODE", "PLACIFY-ADMIN-2027")
+    TRAINER_INVITE_CODE = os.environ.get("TRAINER_INVITE_CODE", "PLACIFY-TRAINER-2027")
+    HR_INVITE_CODE = os.environ.get("HR_INVITE_CODE", "PLACIFY-HR-2027")
+
     # Server
     HOST = os.environ.get("HOST", "0.0.0.0")
     PORT = int(os.environ.get("PORT", "5000"))

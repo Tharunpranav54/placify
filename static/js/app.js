@@ -418,7 +418,7 @@ window.PlacifyApp = (function () {
           <div class="auth-card">
             <div class="auth-tabs">
               <button class="auth-tab ${authMode === "login" || authMode === "forgot" ? "active" : ""}" id="tabLogin">Login</button>
-              <button class="auth-tab ${authMode === "register" || authMode === "otp" ? "active" : ""}" id="tabRegister">Student Register</button>
+              <button class="auth-tab ${authMode === "register" || authMode === "otp" ? "active" : ""}" id="tabRegister">Register</button>
             </div>
             <div id="authFormHost"></div>
           </div>
@@ -439,13 +439,14 @@ window.PlacifyApp = (function () {
   }
 
   function renderLoginForm(host) {
+    const showDemos = publicInfo.show_demo_logins !== false;
     host.innerHTML = `
       <h2>Welcome Back</h2>
       <p class="sub">Enter your email & password to open your dashboard.</p>
       <form id="loginForm">
         <div class="form-field">
           <label>Email Address</label>
-          <input type="email" id="loginEmail" required placeholder="you@placify.edu">
+          <input type="email" id="loginEmail" required placeholder="you@gmail.com">
         </div>
         <div class="form-field">
           <label>Password</label>
@@ -456,6 +457,7 @@ window.PlacifyApp = (function () {
         </div>
         <button type="submit" class="primary-btn" style="width:100%;">Login to Dashboard ↗</button>
       </form>
+      ${showDemos ? `
       <div class="demo-box">
         <div class="demo-box-title">Quick Demo Logins (Password: Placify@123)</div>
         <div class="demo-grid">
@@ -465,7 +467,7 @@ window.PlacifyApp = (function () {
           <button type="button" class="demo-chip" data-demo="hr@placify.edu">HR</button>
           <button type="button" class="demo-chip" data-demo="owner@placify.edu">Owner</button>
         </div>
-      </div>
+      </div>` : ""}
     `;
     host.querySelector("#forgotLink").onclick = () => { authMode = "forgot"; renderAuth(); };
     host.querySelectorAll("[data-demo]").forEach((btn) => {
@@ -500,9 +502,31 @@ window.PlacifyApp = (function () {
 
   function renderRegisterForm(host) {
     host.innerHTML = `
-      <h2>Create Student Account</h2>
-      <p class="sub">Only students self-register. Admin creates Trainer & HR accounts.</p>
+      <h2>Create Account</h2>
+      <p class="sub">Students register freely. Course Admins, Trainers & HR enter your team Invite Code.</p>
       <form id="registerForm">
+        <div class="form-row">
+          <div class="form-field">
+            <label>Register As</label>
+            <select id="regRole">
+              <option value="student">Student</option>
+              <option value="trainer">Course Trainer</option>
+              <option value="admin">Course Admin</option>
+              <option value="hr">HR Team</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label id="regCourseLabel">Interested Course</label>
+            <select id="regCourse">
+              <option value="">Choose later</option>
+              ${publicCourses.map((c) => `<option value="${c.id}">${esc(c.title)} (${formatINR(c.fee)})</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="form-field hidden" id="inviteCodeWrap">
+          <label>Team Invite Code <small style="color:var(--red);">(Required for Admin / Trainer / HR)</small></label>
+          <input id="regInviteCode" placeholder="Enter your Placify team invite code">
+        </div>
         <div class="form-field">
           <label>Full Name</label>
           <input id="regName" required placeholder="Your full name">
@@ -510,14 +534,14 @@ window.PlacifyApp = (function () {
         <div class="form-row">
           <div class="form-field">
             <label>Email</label>
-            <input type="email" id="regEmail" required placeholder="you@college.edu">
+            <input type="email" id="regEmail" required placeholder="you@gmail.com">
           </div>
           <div class="form-field">
             <label>Phone</label>
             <input type="tel" id="regPhone" required placeholder="+91 ...">
           </div>
         </div>
-        <div class="form-row">
+        <div class="form-row" id="studentExtraWrap">
           <div class="form-field">
             <label>College</label>
             <input id="regCollege" placeholder="College name">
@@ -528,19 +552,27 @@ window.PlacifyApp = (function () {
           </div>
         </div>
         <div class="form-field">
-          <label>Interested Course</label>
-          <select id="regCourse">
-            <option value="">Choose later</option>
-            ${publicCourses.map((c) => `<option value="${c.id}">${esc(c.title)} (${formatINR(c.fee)})</option>`).join("")}
-          </select>
-        </div>
-        <div class="form-field">
           <label>Password (6+ characters)</label>
           <input type="password" id="regPassword" minlength="6" required placeholder="Create password">
         </div>
         <button type="submit" class="primary-btn" style="width:100%;">Continue & Verify Email →</button>
       </form>
     `;
+    const roleSel = host.querySelector("#regRole");
+    const inviteWrap = host.querySelector("#inviteCodeWrap");
+    const inviteInp = host.querySelector("#regInviteCode");
+    const courseLabel = host.querySelector("#regCourseLabel");
+    const courseSel = host.querySelector("#regCourse");
+    const extraWrap = host.querySelector("#studentExtraWrap");
+    roleSel.onchange = () => {
+      const r = roleSel.value;
+      const isStaff = r !== "student";
+      inviteWrap.classList.toggle("hidden", !isStaff);
+      inviteInp.required = isStaff;
+      extraWrap.classList.toggle("hidden", isStaff);
+      courseLabel.textContent = (r === "admin" || r === "trainer") ? "Assigned Course (Required)" : "Interested Course";
+      courseSel.required = (r === "admin" || r === "trainer");
+    };
     host.querySelector("#registerForm").onsubmit = async (e) => {
       e.preventDefault();
       const btn = e.target.querySelector("button[type=submit]");
@@ -549,12 +581,14 @@ window.PlacifyApp = (function () {
         const res = await api("/api/auth/register", {
           method: "POST",
           body: {
+            role: roleSel.value,
+            invite_code: inviteInp.value.trim(),
             name: host.querySelector("#regName").value,
             email: host.querySelector("#regEmail").value,
             phone: host.querySelector("#regPhone").value,
             college: host.querySelector("#regCollege").value,
             department: host.querySelector("#regDept").value,
-            course_id: host.querySelector("#regCourse").value || null,
+            course_id: courseSel.value || null,
             password: host.querySelector("#regPassword").value,
           },
         });

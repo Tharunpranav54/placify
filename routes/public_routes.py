@@ -48,6 +48,7 @@ def public_info():
         "address": Config.INSTITUTE_ADDRESS,
         "map_url": Config.INSTITUTE_MAP_URL,
         "instagram_url": Config.INSTAGRAM_URL,
+        "show_demo_logins": Config.SEED_DEMO_DATA,
         "stats": stats,
     })
 
