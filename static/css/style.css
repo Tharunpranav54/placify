@@ -313,7 +313,7 @@ img { max-width: 100%; display: block; }
 .hero-image.hero-poster-frame {
   height: auto;
   width: 100%;
-  max-width: 440px;
+  max-width: 490px;
   border-radius: 18px;
   background: var(--white);
   border: 5px solid var(--white);
@@ -328,6 +328,8 @@ img { max-width: 100%; display: block; }
 .hero-image.hero-poster-frame img {
   height: auto;
   object-fit: contain;
+  image-rendering: -webkit-optimize-contrast;
+  filter: contrast(1.03) saturate(1.04);
 }
 .hero-image:hover img { transform: scale(1.03); }
 

@@ -74,5 +74,5 @@ class Config:
     )
     INSTAGRAM_URL = os.environ.get(
         "INSTAGRAM_URL",
-        "https://www.instagram.com/placify.institute/"
+        "https://www.instagram.com/placify.institute?utm_source=qr&hvrq=ZzJ4ZDNkMTZkMTZ1"
     )
