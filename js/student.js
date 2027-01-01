@@ -17,6 +17,7 @@ window.StudentPortal = (function () {
     { key: "projects", icon: "◈", label: "Project" },
     { key: "certificates", icon: "★", label: "Certificate" },
     { key: "jobs", icon: "💼", label: "Placement Jobs" },
+    { key: "chat", icon: "💬", label: "Messages & Chat" },
     { key: "profile", icon: "◉", label: "Profile" },
   ];
 
@@ -30,6 +31,7 @@ window.StudentPortal = (function () {
     projects: "My Project Details",
     certificates: "Certificates",
     jobs: "Placement Jobs Board",
+    chat: "Messages & Doubt Discussion",
     profile: "My Profile & Receipts",
   };
 
@@ -37,7 +39,8 @@ window.StudentPortal = (function () {
     activeTab = tab;
     if (unsubscribe) unsubscribe();
     unsubscribe = onRealtime((ev) => {
-      if (["courses", "materials", "assignments", "submissions", "attendance", "classes", "projects", "certificates", "notices", "jobs", "progress"].includes(ev.topic)) {
+      if (activeTab === "chat") return;
+      if (["sync", "courses", "materials", "assignments", "submissions", "attendance", "classes", "projects", "certificates", "notices", "jobs", "progress"].includes(ev.topic)) {
         render();
       }
     });
@@ -64,6 +67,7 @@ window.StudentPortal = (function () {
       else if (activeTab === "projects") await viewProjects(body);
       else if (activeTab === "certificates") await viewCertificates(body);
       else if (activeTab === "jobs") await viewJobs(body);
+      else if (activeTab === "chat") await window.PlacifyChat.mount(body, "community");
       else if (activeTab === "profile") await viewProfile(body);
     } catch (err) {
       body.innerHTML = `<div class="empty-state"><strong>Could not load section</strong>${esc(err.message)}</div>`;
@@ -722,7 +726,7 @@ window.StudentPortal = (function () {
     body.querySelectorAll("[data-view-cert]").forEach((btn) => {
       btn.onclick = () => openModal("Verified Certificate", `
         <div class="certificate-paper">
-          <div style="font-weight:800;letter-spacing:2px;font-size:12px;color:var(--crimson);">PLACIFY INSTITUTE • LEARN • UPSKILL • GET PLACED</div>
+          <div style="font-weight:800;letter-spacing:2px;font-size:12px;color:var(--crimson);">PLACIFY INSTITUTE • SHAPING YOUR SKILLS FOR SUCCESS</div>
           <h2>Certificate of Completion</h2>
           <p style="font-size:14px;color:var(--muted);margin-top:14px;">This proudly certifies that</p>
           <h1>${esc(data.student_name)}</h1>

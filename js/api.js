@@ -1,10 +1,12 @@
 /* Placify API client, Auth token manager, SSE real-time listener, Toasts & Modal helpers */
 window.Placify = (function () {
-  const API_BASE = ""; // Same origin; change to your backend URL if hosting frontend separately on GitHub Pages
+  const API_BASE = (window.PLACIFY_API_BASE || "").replace(/\/+$/, ""); // Same origin by default; set window.PLACIFY_API_BASE for separate backend
   const TOKEN_KEY = "placify_token";
   const USER_KEY = "placify_user";
 
   let sseSource = null;
+  let pollTimer = null;
+  let lastKnownVersion = null;
   let sseListeners = new Set();
 
   function esc(val) {
@@ -18,27 +20,31 @@ window.Placify = (function () {
     return "₹" + num.toLocaleString("en-IN");
   }
 
+  // Use sessionStorage so multiple tabs/roles (Admin, Trainer, Student, Owner) stay isolated with ZERO clash!
   function getToken() {
-    try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
+    try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
   }
 
   function getUser() {
     try {
-      const raw = localStorage.getItem(USER_KEY);
+      const raw = sessionStorage.getItem(USER_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch { return null; }
   }
 
   function setSession(token, user) {
-    localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    sessionStorage.setItem(TOKEN_KEY, token);
+    sessionStorage.setItem(USER_KEY, JSON.stringify(user));
   }
 
   function updateUser(user) {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    sessionStorage.setItem(USER_KEY, JSON.stringify(user));
   }
 
   function clearSession() {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(USER_KEY);
+    // Clean up any legacy shared localStorage session keys
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     stopRealtime();
@@ -124,19 +130,40 @@ window.Placify = (function () {
       sseSource.addEventListener("update", (ev) => {
         try {
           const payload = JSON.parse(ev.data);
+          if (payload.version !== undefined) lastKnownVersion = payload.version;
           sseListeners.forEach((fn) => fn(payload));
         } catch { /* ignore malformed event */ }
       });
       sseSource.onerror = () => {
-        // Browser auto-reconnects SSE cleanly
+        // Browser auto-reconnects SSE; lightweight version fallback runs below
       };
     } catch { /* fallback if EventSource unavailable */ }
+
+    if (!pollTimer) {
+      pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(API_BASE + "/api/version");
+          if (!res.ok) return;
+          const data = await res.json();
+          if (lastKnownVersion !== null && data.version !== lastKnownVersion) {
+            lastKnownVersion = data.version;
+            sseListeners.forEach((fn) => fn({ topic: "sync", version: data.version }));
+          } else {
+            lastKnownVersion = data.version;
+          }
+        } catch { /* silent retry */ }
+      }, 15000);
+    }
   }
 
   function stopRealtime() {
     if (sseSource) {
       sseSource.close();
       sseSource = null;
+    }
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
     }
   }
 

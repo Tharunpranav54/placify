@@ -16,7 +16,7 @@ window.PlacifyApp = (function () {
         <span class="brand-mark">P</span>
         <span class="brand-text">
           <strong>Placify</strong>
-          <small>Learn • Upskill • Get Placed</small>
+          <small>Shaping your skills for success</small>
         </span>
       </a>
     `;
@@ -77,16 +77,11 @@ window.PlacifyApp = (function () {
             </div>
           </div>
           <div class="hero-visual">
-            <div class="hero-image">
-              <img src="assets/poster.jpeg" alt="Placify Institute — Learn, Practice, Grow">
-            </div>
-            <div class="floating-card card-one">
-              <div class="fc-icon">▶</div>
-              <div><strong>Live Google Meet</strong><small>Interactive classes</small></div>
-            </div>
-            <div class="floating-card card-two">
-              <div class="fc-icon">✓</div>
-              <div><strong>Verified Certificates</strong><small>Admin approved</small></div>
+            <div class="hero-poster-showcase">
+              <div class="hero-poster-backdrop" aria-hidden="true"></div>
+              <div class="hero-image hero-poster-frame">
+                <img src="assets/hero-poster.jpg?v=hd" alt="Placify Institute — Your Campus Placement Partner">
+              </div>
             </div>
           </div>
         </section>
@@ -103,44 +98,6 @@ window.PlacifyApp = (function () {
             <span>PRACTICE WITH CONFIDENCE ✳</span>
             <span>BUILD REAL PROJECTS ✳</span>
             <span>GET PLACED ✳</span>
-          </div>
-        </section>
-
-        <!-- COMPLETE 5-ROLE FLOW -->
-        <section class="flow-strip section-wrap" id="flow">
-          <div class="eyebrow"><span></span> Complete Platform Flow</div>
-          <h2>One platform. <span>Every role connected.</span></h2>
-          <div class="flow-grid">
-            <div class="flow-card">
-              <div class="flow-card-head">Home Page</div>
-              <ul>
-                <li>Course Catalog</li><li>Real-Time Updates</li><li>Enquiry to Admin</li><li>Login / Register</li>
-              </ul>
-            </div>
-            <div class="flow-card">
-              <div class="flow-card-head">Student Flow</div>
-              <ul>
-                <li>Register & OTP</li><li>Enroll Courses</li><li>Attend Meet Classes</li><li>Submit Assignments</li><li>Track Progress & Cert</li>
-              </ul>
-            </div>
-            <div class="flow-card">
-              <div class="flow-card-head">Trainer Flow</div>
-              <ul>
-                <li>Upload Videos</li><li>Upload Notes</li><li>Create Assignment</li><li>Mark Attendance</li><li>Review Projects</li>
-              </ul>
-            </div>
-            <div class="flow-card">
-              <div class="flow-card-head">Admin Flow</div>
-              <ul>
-                <li>Manage Students + CSV</li><li>Manage Courses</li><li>Manage Trainers</li><li>View Payments</li><li>Approve Certs & Reports</li>
-              </ul>
-            </div>
-            <div class="flow-card">
-              <div class="flow-card-head">HR Flow</div>
-              <ul>
-                <li>Monitor Students</li><li>View Performance</li><li>Manage Jobs</li><li>Track Applicants</li><li>Export Reports</li>
-              </ul>
-            </div>
           </div>
         </section>
 
@@ -204,7 +161,7 @@ window.PlacifyApp = (function () {
           <div class="section-wrap">
             <div class="quote-mark">“</div>
             <h2>Be skilled.<br><span>Be confident.</span></h2>
-            <small>LEARN • UPSKILL • GET PLACED</small>
+            <small>SHAPING YOUR SKILLS FOR SUCCESS</small>
           </div>
         </section>
 
@@ -215,9 +172,9 @@ window.PlacifyApp = (function () {
             <h2>Have a goal?<br><span>Let's talk.</span></h2>
             <p>Submit your enquiry directly to the Placify Admin Dashboard in real time. Our team will reach out with batch timings and next steps.</p>
             <div class="contact-links">
-              <a class="contact-info-pill" href="${esc(publicInfo.map_url || "https://maps.google.com/?q=Chennai")}" target="_blank" rel="noopener">📍 ${esc(publicInfo.address || "Chennai, Tamil Nadu, India")} — View Map ↗</a>
-              <a class="contact-info-pill" href="mailto:${esc(publicInfo.email || "admissions@placify.edu")}">✉ ${esc(publicInfo.email || "admissions@placify.edu")}</a>
-              <a class="contact-info-pill" href="${esc(publicInfo.instagram_url || "https://www.instagram.com/placify.institute/")}" target="_blank" rel="noopener">◎ Follow @placify.institute ↗</a>
+              <a class="contact-info-pill" href="${esc(publicInfo.map_url || "https://maps.google.com/?q=Bengaluru,Karnataka,India")}" target="_blank" rel="noopener">📍 ${esc(publicInfo.address || "Bengaluru, Karnataka, India")} — View Map ↗</a>
+              <a class="contact-info-pill" href="mailto:${esc(publicInfo.email || "placify1028@gmail.com")}">✉ ${esc(publicInfo.email || "placify1028@gmail.com")}</a>
+              <a class="contact-info-pill" href="${esc(publicInfo.instagram_url || "https://www.instagram.com/placify.institute?utm_source=qr&hvrq=ZzJ4ZDNkMTZkMTZ1")}" target="_blank" rel="noopener">◎ Follow @placify.institute ↗</a>
             </div>
           </div>
 
@@ -275,7 +232,7 @@ window.PlacifyApp = (function () {
             <a href="#about">About Placify</a>
             <a href="#courses">Our Courses</a>
             <a href="#benefits">Why Placify</a>
-            <a href="#flow">Platform Flow</a>
+            <a href="#contact">Contact Us</a>
           </div>
           <div class="footer-column">
             <h4>Portals</h4>
@@ -461,7 +418,7 @@ window.PlacifyApp = (function () {
           <div class="auth-card">
             <div class="auth-tabs">
               <button class="auth-tab ${authMode === "login" || authMode === "forgot" ? "active" : ""}" id="tabLogin">Login</button>
-              <button class="auth-tab ${authMode === "register" || authMode === "otp" ? "active" : ""}" id="tabRegister">Student Register</button>
+              <button class="auth-tab ${authMode === "register" || authMode === "otp" ? "active" : ""}" id="tabRegister">Register</button>
             </div>
             <div id="authFormHost"></div>
           </div>
@@ -482,13 +439,14 @@ window.PlacifyApp = (function () {
   }
 
   function renderLoginForm(host) {
+    const showDemos = publicInfo.show_demo_logins !== false;
     host.innerHTML = `
       <h2>Welcome Back</h2>
       <p class="sub">Enter your email & password to open your dashboard.</p>
       <form id="loginForm">
         <div class="form-field">
           <label>Email Address</label>
-          <input type="email" id="loginEmail" required placeholder="you@placify.edu">
+          <input type="email" id="loginEmail" required placeholder="you@gmail.com">
         </div>
         <div class="form-field">
           <label>Password</label>
@@ -499,6 +457,7 @@ window.PlacifyApp = (function () {
         </div>
         <button type="submit" class="primary-btn" style="width:100%;">Login to Dashboard ↗</button>
       </form>
+      ${showDemos ? `
       <div class="demo-box">
         <div class="demo-box-title">Quick Demo Logins (Password: Placify@123)</div>
         <div class="demo-grid">
@@ -508,7 +467,7 @@ window.PlacifyApp = (function () {
           <button type="button" class="demo-chip" data-demo="hr@placify.edu">HR</button>
           <button type="button" class="demo-chip" data-demo="owner@placify.edu">Owner</button>
         </div>
-      </div>
+      </div>` : ""}
     `;
     host.querySelector("#forgotLink").onclick = () => { authMode = "forgot"; renderAuth(); };
     host.querySelectorAll("[data-demo]").forEach((btn) => {
@@ -543,9 +502,31 @@ window.PlacifyApp = (function () {
 
   function renderRegisterForm(host) {
     host.innerHTML = `
-      <h2>Create Student Account</h2>
-      <p class="sub">Only students self-register. Admin creates Trainer & HR accounts.</p>
+      <h2>Create Account</h2>
+      <p class="sub">Students register freely. Course Admins, Trainers & HR enter your team Invite Code.</p>
       <form id="registerForm">
+        <div class="form-row">
+          <div class="form-field">
+            <label>Register As</label>
+            <select id="regRole">
+              <option value="student">Student</option>
+              <option value="trainer">Course Trainer</option>
+              <option value="admin">Course Admin</option>
+              <option value="hr">HR Team</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label id="regCourseLabel">Interested Course</label>
+            <select id="regCourse">
+              <option value="">Choose later</option>
+              ${publicCourses.map((c) => `<option value="${c.id}">${esc(c.title)} (${formatINR(c.fee)})</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="form-field hidden" id="inviteCodeWrap">
+          <label>Team Invite Code <small style="color:var(--red);">(Required for Admin / Trainer / HR)</small></label>
+          <input id="regInviteCode" placeholder="Enter your Placify team invite code">
+        </div>
         <div class="form-field">
           <label>Full Name</label>
           <input id="regName" required placeholder="Your full name">
@@ -553,14 +534,14 @@ window.PlacifyApp = (function () {
         <div class="form-row">
           <div class="form-field">
             <label>Email</label>
-            <input type="email" id="regEmail" required placeholder="you@college.edu">
+            <input type="email" id="regEmail" required placeholder="you@gmail.com">
           </div>
           <div class="form-field">
             <label>Phone</label>
             <input type="tel" id="regPhone" required placeholder="+91 ...">
           </div>
         </div>
-        <div class="form-row">
+        <div class="form-row" id="studentExtraWrap">
           <div class="form-field">
             <label>College</label>
             <input id="regCollege" placeholder="College name">
@@ -571,19 +552,27 @@ window.PlacifyApp = (function () {
           </div>
         </div>
         <div class="form-field">
-          <label>Interested Course</label>
-          <select id="regCourse">
-            <option value="">Choose later</option>
-            ${publicCourses.map((c) => `<option value="${c.id}">${esc(c.title)} (${formatINR(c.fee)})</option>`).join("")}
-          </select>
-        </div>
-        <div class="form-field">
           <label>Password (6+ characters)</label>
           <input type="password" id="regPassword" minlength="6" required placeholder="Create password">
         </div>
         <button type="submit" class="primary-btn" style="width:100%;">Continue & Verify Email →</button>
       </form>
     `;
+    const roleSel = host.querySelector("#regRole");
+    const inviteWrap = host.querySelector("#inviteCodeWrap");
+    const inviteInp = host.querySelector("#regInviteCode");
+    const courseLabel = host.querySelector("#regCourseLabel");
+    const courseSel = host.querySelector("#regCourse");
+    const extraWrap = host.querySelector("#studentExtraWrap");
+    roleSel.onchange = () => {
+      const r = roleSel.value;
+      const isStaff = r !== "student";
+      inviteWrap.classList.toggle("hidden", !isStaff);
+      inviteInp.required = isStaff;
+      extraWrap.classList.toggle("hidden", isStaff);
+      courseLabel.textContent = (r === "admin" || r === "trainer") ? "Assigned Course (Required)" : "Interested Course";
+      courseSel.required = (r === "admin" || r === "trainer");
+    };
     host.querySelector("#registerForm").onsubmit = async (e) => {
       e.preventDefault();
       const btn = e.target.querySelector("button[type=submit]");
@@ -592,12 +581,14 @@ window.PlacifyApp = (function () {
         const res = await api("/api/auth/register", {
           method: "POST",
           body: {
+            role: roleSel.value,
+            invite_code: inviteInp.value.trim(),
             name: host.querySelector("#regName").value,
             email: host.querySelector("#regEmail").value,
             phone: host.querySelector("#regPhone").value,
             college: host.querySelector("#regCollege").value,
             department: host.querySelector("#regDept").value,
-            course_id: host.querySelector("#regCourse").value || null,
+            course_id: courseSel.value || null,
             password: host.querySelector("#regPassword").value,
           },
         });
@@ -732,7 +723,7 @@ window.PlacifyApp = (function () {
     await loadPublicData();
     startRealtime();
     onRealtime(async (ev) => {
-      if (["courses", "students", "jobs"].includes(ev.topic) && currentRoute === "home") {
+      if (["sync", "courses", "students", "jobs"].includes(ev.topic) && currentRoute === "home") {
         await loadPublicData();
         const grid = document.getElementById("publicCourseGrid");
         if (grid) {
@@ -760,6 +751,7 @@ window.PlacifyApp = (function () {
   // Shared sidebar shell builder used by Student, Trainer, Admin, HR & Owner portals
   function renderDashShell({ roleLabel, navItems, activeKey, title, onNav, contentHtml }) {
     const user = getUser() || { name: "User", role: roleLabel };
+    const fullRoleBadge = user.assigned_course_title ? `${roleLabel} • ${user.assigned_course_title}` : roleLabel;
     const initials = (user.name || "P").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
     const app = document.getElementById("app");
     app.innerHTML = `
@@ -773,7 +765,7 @@ window.PlacifyApp = (function () {
             <div class="dash-avatar">${esc(initials)}</div>
             <div class="dash-user-info">
               <strong>${esc(user.name)}</strong>
-              <span>${esc(roleLabel)}</span>
+              <span>${esc(fullRoleBadge)}</span>
             </div>
           </div>
           <nav class="dash-nav">
