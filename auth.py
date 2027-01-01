@@ -109,6 +109,11 @@ def clear_failed_attempts(key: str) -> None:
 
 
 def public_user(user: Dict[str, Any]) -> Dict[str, Any]:
+    course_title = user.get("assigned_course_title", "")
+    cid = user.get("assigned_course_id")
+    if cid and not course_title:
+        crow = query_one("SELECT title FROM courses WHERE id = ?", (cid,))
+        course_title = crow["title"] if crow else ""
     return {
         "id": user["id"],
         "name": user["name"],
@@ -123,6 +128,8 @@ def public_user(user: Dict[str, Any]) -> Dict[str, Any]:
         "bio": user.get("bio", ""),
         "status": user.get("status", "active"),
         "email_verified": bool(user.get("email_verified", 1)),
+        "assigned_course_id": cid,
+        "assigned_course_title": course_title,
         "created_at": user.get("created_at", ""),
     }
 

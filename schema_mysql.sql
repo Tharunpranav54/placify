@@ -16,10 +16,12 @@ CREATE TABLE IF NOT EXISTS users (
     bio TEXT,
     status VARCHAR(30) NOT NULL DEFAULT 'active',
     email_verified TINYINT(1) NOT NULL DEFAULT 1,
+    assigned_course_id INT NULL,
     created_at VARCHAR(30) NOT NULL,
     updated_at VARCHAR(30) NOT NULL,
     INDEX idx_users_role (role),
-    INDEX idx_users_status (status)
+    INDEX idx_users_status (status),
+    INDEX idx_users_course (assigned_course_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS otp_tokens (

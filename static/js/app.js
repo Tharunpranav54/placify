@@ -16,7 +16,7 @@ window.PlacifyApp = (function () {
         <span class="brand-mark">P</span>
         <span class="brand-text">
           <strong>Placify</strong>
-          <small>Learn • Upskill • Get Placed</small>
+          <small>Shaping your skills for success</small>
         </span>
       </a>
     `;
@@ -77,8 +77,11 @@ window.PlacifyApp = (function () {
             </div>
           </div>
           <div class="hero-visual">
-            <div class="hero-image hero-poster-frame">
-              <img src="assets/hero-poster.jpg?v=hd" alt="Placify Institute — Your Campus Placement Partner">
+            <div class="hero-poster-showcase">
+              <div class="hero-poster-backdrop" aria-hidden="true"></div>
+              <div class="hero-image hero-poster-frame">
+                <img src="assets/hero-poster.jpg?v=hd" alt="Placify Institute — Your Campus Placement Partner">
+              </div>
             </div>
           </div>
         </section>
@@ -158,7 +161,7 @@ window.PlacifyApp = (function () {
           <div class="section-wrap">
             <div class="quote-mark">“</div>
             <h2>Be skilled.<br><span>Be confident.</span></h2>
-            <small>LEARN • UPSKILL • GET PLACED</small>
+            <small>SHAPING YOUR SKILLS FOR SUCCESS</small>
           </div>
         </section>
 
@@ -169,7 +172,7 @@ window.PlacifyApp = (function () {
             <h2>Have a goal?<br><span>Let's talk.</span></h2>
             <p>Submit your enquiry directly to the Placify Admin Dashboard in real time. Our team will reach out with batch timings and next steps.</p>
             <div class="contact-links">
-              <a class="contact-info-pill" href="${esc(publicInfo.map_url || "https://maps.google.com/?q=Chennai")}" target="_blank" rel="noopener">📍 ${esc(publicInfo.address || "Chennai, Tamil Nadu, India")} — View Map ↗</a>
+              <a class="contact-info-pill" href="${esc(publicInfo.map_url || "https://maps.google.com/?q=Bengaluru,Karnataka,India")}" target="_blank" rel="noopener">📍 ${esc(publicInfo.address || "Bengaluru, Karnataka, India")} — View Map ↗</a>
               <a class="contact-info-pill" href="mailto:${esc(publicInfo.email || "placify1028@gmail.com")}">✉ ${esc(publicInfo.email || "placify1028@gmail.com")}</a>
               <a class="contact-info-pill" href="${esc(publicInfo.instagram_url || "https://www.instagram.com/placify.institute?utm_source=qr&hvrq=ZzJ4ZDNkMTZkMTZ1")}" target="_blank" rel="noopener">◎ Follow @placify.institute ↗</a>
             </div>
@@ -714,6 +717,7 @@ window.PlacifyApp = (function () {
   // Shared sidebar shell builder used by Student, Trainer, Admin, HR & Owner portals
   function renderDashShell({ roleLabel, navItems, activeKey, title, onNav, contentHtml }) {
     const user = getUser() || { name: "User", role: roleLabel };
+    const fullRoleBadge = user.assigned_course_title ? `${roleLabel} • ${user.assigned_course_title}` : roleLabel;
     const initials = (user.name || "P").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
     const app = document.getElementById("app");
     app.innerHTML = `
@@ -727,7 +731,7 @@ window.PlacifyApp = (function () {
             <div class="dash-avatar">${esc(initials)}</div>
             <div class="dash-user-info">
               <strong>${esc(user.name)}</strong>
-              <span>${esc(roleLabel)}</span>
+              <span>${esc(fullRoleBadge)}</span>
             </div>
           </div>
           <nav class="dash-nav">

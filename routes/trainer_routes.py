@@ -27,29 +27,65 @@ def _save_upload(file_storage) -> str:
     return fname
 
 
+def _scoped_course_id():
+    u = g.current_user
+    if u.get("role") == "owner":
+        return None
+    cid = u.get("assigned_course_id")
+    return int(cid) if cid else None
+
+
 @trainer_bp.get("/overview")
 @require_auth(["trainer", "admin", "owner"])
 def overview():
-    courses = query_all(
-        "SELECT c.id, c.title, c.category, c.duration, "
-        "(SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS student_count "
-        "FROM courses c WHERE c.status = 'active' ORDER BY c.id ASC"
-    )
-    batches = query_all(
-        "SELECT b.*, c.title AS course_title FROM batches b "
-        "JOIN courses c ON c.id = b.course_id ORDER BY b.id ASC"
-    )
-    modules = query_all(
-        "SELECT m.id, m.course_id, m.module_no, m.title FROM course_modules m ORDER BY m.course_id ASC, m.module_no ASC"
-    )
-    kpis = {
-        "courses": len(courses),
-        "students": int(scalar("SELECT COUNT(*) AS c FROM users WHERE role = 'student'", (), 0)),
-        "materials": int(scalar("SELECT COUNT(*) AS c FROM materials", (), 0)),
-        "assignments": int(scalar("SELECT COUNT(*) AS c FROM assignments", (), 0)),
-        "pending_grades": int(scalar("SELECT COUNT(*) AS c FROM submissions WHERE status = 'submitted'", (), 0)),
-        "live_classes": int(scalar("SELECT COUNT(*) AS c FROM live_classes", (), 0)),
-    }
+    scid = _scoped_course_id()
+    if scid:
+        courses = query_all(
+            "SELECT c.id, c.title, c.category, c.duration, "
+            "(SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS student_count "
+            "FROM courses c WHERE c.status = 'active' AND c.id = ? ORDER BY c.id ASC",
+            (scid,),
+        )
+        batches = query_all(
+            "SELECT b.*, c.title AS course_title FROM batches b "
+            "JOIN courses c ON c.id = b.course_id WHERE b.course_id = ? ORDER BY b.id ASC",
+            (scid,),
+        )
+        modules = query_all(
+            "SELECT m.id, m.course_id, m.module_no, m.title FROM course_modules m WHERE m.course_id = ? ORDER BY m.module_no ASC",
+            (scid,),
+        )
+        kpis = {
+            "courses": len(courses),
+            "students": int(scalar("SELECT COUNT(DISTINCT student_id) AS c FROM enrollments WHERE course_id = ?", (scid,), 0)),
+            "materials": int(scalar("SELECT COUNT(*) AS c FROM materials WHERE course_id = ?", (scid,), 0)),
+            "assignments": int(scalar("SELECT COUNT(*) AS c FROM assignments WHERE course_id = ?", (scid,), 0)),
+            "pending_grades": int(scalar(
+                "SELECT COUNT(*) AS c FROM submissions s JOIN assignments a ON a.id = s.assignment_id "
+                "WHERE s.status = 'submitted' AND a.course_id = ?", (scid,), 0)),
+            "live_classes": int(scalar("SELECT COUNT(*) AS c FROM live_classes WHERE course_id = ?", (scid,), 0)),
+        }
+    else:
+        courses = query_all(
+            "SELECT c.id, c.title, c.category, c.duration, "
+            "(SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS student_count "
+            "FROM courses c WHERE c.status = 'active' ORDER BY c.id ASC"
+        )
+        batches = query_all(
+            "SELECT b.*, c.title AS course_title FROM batches b "
+            "JOIN courses c ON c.id = b.course_id ORDER BY b.id ASC"
+        )
+        modules = query_all(
+            "SELECT m.id, m.course_id, m.module_no, m.title FROM course_modules m ORDER BY m.course_id ASC, m.module_no ASC"
+        )
+        kpis = {
+            "courses": len(courses),
+            "students": int(scalar("SELECT COUNT(*) AS c FROM users WHERE role = 'student'", (), 0)),
+            "materials": int(scalar("SELECT COUNT(*) AS c FROM materials", (), 0)),
+            "assignments": int(scalar("SELECT COUNT(*) AS c FROM assignments", (), 0)),
+            "pending_grades": int(scalar("SELECT COUNT(*) AS c FROM submissions WHERE status = 'submitted'", (), 0)),
+            "live_classes": int(scalar("SELECT COUNT(*) AS c FROM live_classes", (), 0)),
+        }
     return jsonify({"kpis": kpis, "courses": courses, "batches": batches, "modules": modules})
 
 
@@ -62,6 +98,9 @@ def students():
     limit = min(100, max(5, int(request.args.get("limit") or 25)))
     offset = (page - 1) * limit
 
+    scid = _scoped_course_id()
+    if scid and not course_id:
+        course_id = str(scid)
     params = []
     where = "u.role = 'student'"
     join_course = ""
@@ -90,7 +129,13 @@ def students():
 def list_materials():
     kind = (request.args.get("kind") or "").strip()
     course_id = (request.args.get("course_id") or "").strip()
+    scid = _scoped_course_id()
+    if scid:
+        course_id = str(scid)
     clauses = []
+    scid = _scoped_course_id()
+    if scid and not course_id:
+        course_id = str(scid)
     params = []
     if kind in ("video", "note"):
         clauses.append("m.kind = ?")
@@ -175,11 +220,20 @@ def delete_material(mat_id: int):
 @trainer_bp.get("/assignments")
 @require_auth(["trainer", "admin", "owner"])
 def list_assignments():
-    rows = query_all(
-        "SELECT a.*, c.title AS course_title, "
-        "(SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id) AS submission_count "
-        "FROM assignments a JOIN courses c ON c.id = a.course_id ORDER BY a.id DESC"
-    )
+    scid = _scoped_course_id()
+    if scid:
+        rows = query_all(
+            "SELECT a.*, c.title AS course_title, "
+            "(SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id) AS submission_count "
+            "FROM assignments a JOIN courses c ON c.id = a.course_id WHERE a.course_id = ? ORDER BY a.id DESC",
+            (scid,),
+        )
+    else:
+        rows = query_all(
+            "SELECT a.*, c.title AS course_title, "
+            "(SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id) AS submission_count "
+            "FROM assignments a JOIN courses c ON c.id = a.course_id ORDER BY a.id DESC"
+        )
     return jsonify({"assignments": rows})
 
 
@@ -325,11 +379,20 @@ def mark_attendance_bulk():
 @trainer_bp.get("/classes")
 @require_auth(["trainer", "admin", "owner"])
 def list_classes():
-    rows = query_all(
-        "SELECT lc.*, c.title AS course_title, u.name AS trainer_name "
-        "FROM live_classes lc JOIN courses c ON c.id = lc.course_id "
-        "LEFT JOIN users u ON u.id = lc.created_by ORDER BY lc.is_live DESC, lc.session_date DESC"
-    )
+    scid = _scoped_course_id()
+    if scid:
+        rows = query_all(
+            "SELECT lc.*, c.title AS course_title, u.name AS trainer_name "
+            "FROM live_classes lc JOIN courses c ON c.id = lc.course_id "
+            "LEFT JOIN users u ON u.id = lc.created_by WHERE lc.course_id = ? ORDER BY lc.is_live DESC, lc.session_date DESC",
+            (scid,),
+        )
+    else:
+        rows = query_all(
+            "SELECT lc.*, c.title AS course_title, u.name AS trainer_name "
+            "FROM live_classes lc JOIN courses c ON c.id = lc.course_id "
+            "LEFT JOIN users u ON u.id = lc.created_by ORDER BY lc.is_live DESC, lc.session_date DESC"
+        )
     return jsonify({"classes": rows})
 
 

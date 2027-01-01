@@ -227,16 +227,34 @@ def import_students_csv():
     })
 
 
+def _admin_course_scope():
+    u = g.current_user
+    if u.get("role") == "owner":
+        return None
+    cid = u.get("assigned_course_id")
+    return int(cid) if cid else None
+
+
 # ---------- COURSES & SYLLABUS MODULES CRUD ----------
 @admin_bp.get("/courses")
 @require_auth(["admin", "owner"])
 def list_courses():
-    rows = query_all(
-        "SELECT c.*, u.name AS trainer_name, "
-        "(SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled_count, "
-        "(SELECT COUNT(*) FROM course_modules m WHERE m.course_id = c.id) AS module_count "
-        "FROM courses c LEFT JOIN users u ON u.id = c.trainer_id ORDER BY c.id ASC"
-    )
+    scid = _admin_course_scope()
+    if scid:
+        rows = query_all(
+            "SELECT c.*, u.name AS trainer_name, "
+            "(SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled_count, "
+            "(SELECT COUNT(*) FROM course_modules m WHERE m.course_id = c.id) AS module_count "
+            "FROM courses c LEFT JOIN users u ON u.id = c.trainer_id WHERE c.id = ? ORDER BY c.id ASC",
+            (scid,),
+        )
+    else:
+        rows = query_all(
+            "SELECT c.*, u.name AS trainer_name, "
+            "(SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled_count, "
+            "(SELECT COUNT(*) FROM course_modules m WHERE m.course_id = c.id) AS module_count "
+            "FROM courses c LEFT JOIN users u ON u.id = c.trainer_id ORDER BY c.id ASC"
+        )
     for r in rows:
         r["modules"] = query_all(
             "SELECT * FROM course_modules WHERE course_id = ? ORDER BY module_no ASC, id ASC",
@@ -402,12 +420,13 @@ def create_staff():
         return jsonify({"error": "Valid name and email are required."}), 400
     if query_one("SELECT id FROM users WHERE email = ?", (email,)):
         return jsonify({"error": "Email already exists."}), 409
+    assigned_course_id = int(data["assigned_course_id"]) if str(data.get("assigned_course_id") or "").isdigit() else None
     now = utc_now()
     uid = execute(
-        "INSERT INTO users (name,email,password_hash,role,phone,department,bio,status,email_verified,created_at,updated_at) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO users (name,email,password_hash,role,phone,department,bio,status,email_verified,assigned_course_id,created_at,updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         (name[:150], email[:191], hash_password(password), role, (data.get("phone") or "").strip()[:40],
-         (data.get("department") or "").strip()[:150], (data.get("bio") or "").strip()[:500], "active", 1, now, now),
+         (data.get("department") or "").strip()[:150], (data.get("bio") or "").strip()[:500], "active", 1, assigned_course_id, now, now),
     )
     hub.publish("staff", {"id": uid, "role": role})
     return jsonify({"id": uid, "message": f"{role.title()} account created!"}), 201
@@ -422,14 +441,22 @@ def update_staff(user_id: int):
     if existing["role"] in ("admin", "owner") and g.current_user["role"] != "owner" and existing["id"] != g.current_user["id"]:
         return jsonify({"error": "Only Owner can modify admin accounts."}), 403
     data = request.get_json(silent=True) or {}
+    email = (data.get("email") or existing["email"]).strip().lower()
+    if email != existing["email"] and query_one("SELECT id FROM users WHERE email = ? AND id != ?", (email, user_id)):
+        return jsonify({"error": "Another account already uses this email."}), 409
+    assigned_cid = existing.get("assigned_course_id")
+    if "assigned_course_id" in data:
+        assigned_cid = int(data["assigned_course_id"]) if str(data.get("assigned_course_id") or "").isdigit() else None
     execute(
-        "UPDATE users SET name=?, phone=?, department=?, bio=?, status=?, updated_at=? WHERE id=?",
+        "UPDATE users SET name=?, email=?, phone=?, department=?, bio=?, status=?, assigned_course_id=?, updated_at=? WHERE id=?",
         (
             (data.get("name") or existing["name"]).strip()[:150],
+            email[:191],
             (data.get("phone") if data.get("phone") is not None else existing["phone"]).strip()[:40],
             (data.get("department") if data.get("department") is not None else existing["department"]).strip()[:150],
             (data.get("bio") if data.get("bio") is not None else existing["bio"]).strip()[:500],
             (data.get("status") or existing["status"]).strip()[:30],
+            assigned_cid,
             utc_now(),
             user_id,
         ),

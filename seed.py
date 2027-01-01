@@ -375,4 +375,48 @@ def seed_if_empty() -> None:
         ("private", trainer1_id, student_ids[0], "Hi Tharun, great progress on Smart Diet Planner! Message me here privately anytime you have doubts.", now),
     )
 
+    # 16. Dedicated per-course Admin & Trainer accounts (zero overlap, separate login per course)
+    ensure_course_staff()
+
     _ = query_one("SELECT id FROM users WHERE id = ?", (owner_id,))
+
+
+def ensure_course_staff() -> None:
+    """Ensure every one of the 6 courses has its own dedicated Admin & Trainer account."""
+    now = utc_now()
+    demo_pw = hash_password("Placify@123")
+    staff_specs = [
+        ("java-full-stack", "Java Admin", "java.admin@placify.edu", "admin", "Java Operations",
+         "Karthik S (Java Trainer)", "java.trainer@placify.edu", "Java & Full Stack"),
+        ("python-full-stack", "Python Admin", "python.admin@placify.edu", "admin", "Python Operations",
+         "Anitha V (Python Trainer)", "python.trainer@placify.edu", "Python & Backend"),
+        ("web-development", "Web Dev Admin", "web.admin@placify.edu", "admin", "Web Dev Operations",
+         "Suresh K (Web Trainer)", "web.trainer@placify.edu", "Web Development"),
+        ("aptitude", "Aptitude Admin", "aptitude.admin@placify.edu", "admin", "Aptitude Operations",
+         "Lakshmi N (Aptitude Trainer)", "aptitude.trainer@placify.edu", "Aptitude & Reasoning"),
+        ("communication", "English Admin", "english.admin@placify.edu", "admin", "Communicative English",
+         "Deepa M (English Trainer)", "english.trainer@placify.edu", "Communicative English"),
+        ("soft-skills", "Soft Skills Admin", "softskills.admin@placify.edu", "admin", "Soft Skills Operations",
+         "Aravind P (Soft Skills Trainer)", "softskills.trainer@placify.edu", "Soft Skills"),
+    ]
+    for slug, a_name, a_email, a_role, a_dept, t_name, t_email, t_dept in staff_specs:
+        c = query_one("SELECT id FROM courses WHERE slug = ?", (slug,))
+        if not c:
+            continue
+        cid = c["id"]
+        if not query_one("SELECT id FROM users WHERE email = ?", (a_email,)):
+            execute(
+                "INSERT INTO users (name,email,password_hash,role,department,status,email_verified,assigned_course_id,created_at,updated_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (a_name, a_email, demo_pw, a_role, a_dept, "active", 1, cid, now, now),
+            )
+        t_row = query_one("SELECT id FROM users WHERE email = ?", (t_email,))
+        if not t_row:
+            tid = execute(
+                "INSERT INTO users (name,email,password_hash,role,department,status,email_verified,assigned_course_id,created_at,updated_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (t_name, t_email, demo_pw, "trainer", t_dept, "active", 1, cid, now, now),
+            )
+        else:
+            tid = t_row["id"]
+        execute("UPDATE courses SET trainer_id = ? WHERE id = ?", (tid, cid))

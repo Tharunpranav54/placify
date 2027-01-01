@@ -414,28 +414,34 @@ window.AdminPortal = (function () {
 
   async function viewStaff(body) {
     const isOwner = getUser()?.role === "owner";
-    const { staff } = await api("/api/admin/staff");
+    const [staffRes, courseRes] = await Promise.all([api("/api/admin/staff"), api("/api/public/courses")]);
+    const staff = staffRes.staff || [];
+    const courses = courseRes.courses || [];
     body.innerHTML = `
       <div class="panel">
         <div class="panel-head">
-          <h2>Trainers, HR & Admin Accounts (${staff.length})</h2>
+          <h2>Dedicated Course Admins, Trainers & HR (${staff.length})</h2>
           <button class="primary-btn" id="addStaffBtn">+ Add Staff Account</button>
         </div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Name</th><th>Email (Login ID)</th><th>Role</th><th>Assigned Course</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
               ${staff.map((u) => `
                 <tr>
                   <td><strong>${esc(u.name)}</strong></td>
                   <td>${esc(u.email)}</td>
                   <td><span class="badge badge-purple">${esc(u.role.toUpperCase())}</span></td>
-                  <td>${esc(u.department || "-")}</td>
+                  <td>${u.assigned_course_title ? `<span class="badge badge-red">${esc(u.assigned_course_title)}</span>` : `<span class="badge badge-gray">All Courses</span>`}</td>
                   <td>${statusBadge(u.status)}</td>
                   <td>
-                    ${u.role !== "owner" && (isOwner || u.role !== "admin")
-                      ? `<button class="btn-sm danger" data-del-staff="${u.id}">Remove</button>`
-                      : `<span style="font-size:11px;color:var(--muted);">Protected</span>`}
+                    <div class="btn-group">
+                      ${(isOwner || !["admin", "owner"].includes(u.role))
+                        ? `<button class="btn-sm" data-edit-staff="${u.id}">Edit</button>` : ""}
+                      ${u.role !== "owner" && (isOwner || u.role !== "admin")
+                        ? `<button class="btn-sm danger" data-del-staff="${u.id}">Remove</button>`
+                        : `<span style="font-size:11px;color:var(--muted);">Protected</span>`}
+                    </div>
                   </td>
                 </tr>
               `).join("")}
@@ -444,44 +450,56 @@ window.AdminPortal = (function () {
         </div>
       </div>
     `;
-    body.querySelector("#addStaffBtn").onclick = () => openModal("Create Staff Account", `
-      <form id="staffForm">
-        <div class="form-row">
-          <div class="form-field"><label>Full Name</label><input id="stName" required></div>
-          <div class="form-field"><label>Role</label><select id="stRole"><option value="trainer">Trainer</option><option value="hr">HR</option>${isOwner ? `<option value="admin">Admin</option>` : ""}</select></div>
-        </div>
-        <div class="form-row">
-          <div class="form-field"><label>Email</label><input type="email" id="stEmail" required></div>
-          <div class="form-field"><label>Phone</label><input id="stPhone"></div>
-        </div>
-        <div class="form-row">
-          <div class="form-field"><label>Department</label><input id="stDept"></div>
-          <div class="form-field"><label>Password</label><input type="password" id="stPw" value="Placify@123" required></div>
-        </div>
-        <div class="modal-actions"><button type="button" class="outline-btn" onclick="Placify.closeModal()">Cancel</button><button type="submit" class="primary-btn">Create Account ✓</button></div>
-      </form>
-    `, {
-      onOpen: (root) => {
-        root.querySelector("#staffForm").onsubmit = async (e) => {
-          e.preventDefault();
-          try {
-            await api("/api/admin/staff", {
-              method: "POST",
-              body: {
+
+    const openStaffModal = (u = null) => {
+      openModal(u ? "Edit Staff Account" : "Create Staff Account", `
+        <form id="staffForm">
+          <div class="form-row">
+            <div class="form-field"><label>Full Name</label><input id="stName" required value="${esc(u?.name || "")}"></div>
+            ${u ? `<div class="form-field"><label>Role</label><input value="${esc(u.role.toUpperCase())}" disabled></div>` : `<div class="form-field"><label>Role</label><select id="stRole"><option value="trainer">Trainer</option><option value="hr">HR</option>${isOwner ? `<option value="admin">Admin</option>` : ""}</select></div>`}
+          </div>
+          <div class="form-row">
+            <div class="form-field"><label>Email (Login ID)</label><input type="email" id="stEmail" required value="${esc(u?.email || "")}"></div>
+            <div class="form-field"><label>Assigned Course</label><select id="stCourse"><option value="">All Courses (Global)</option>${courses.map((c) => `<option value="${c.id}" ${u?.assigned_course_id === c.id ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-field"><label>Department</label><input id="stDept" value="${esc(u?.department || "")}"></div>
+            <div class="form-field"><label>${u ? "New Password (leave blank to keep)" : "Password"}</label><input type="password" id="stPw" ${u ? "" : 'value="Placify@123" required'}></div>
+          </div>
+          <div class="modal-actions"><button type="button" class="outline-btn" onclick="Placify.closeModal()">Cancel</button><button type="submit" class="primary-btn">${u ? "Save Changes ✓" : "Create Account ✓"}</button></div>
+        </form>
+      `, {
+        onOpen: (root) => {
+          root.querySelector("#staffForm").onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+              const payload = {
                 name: root.querySelector("#stName").value,
-                role: root.querySelector("#stRole").value,
                 email: root.querySelector("#stEmail").value,
-                phone: root.querySelector("#stPhone").value,
                 department: root.querySelector("#stDept").value,
-                password: root.querySelector("#stPw").value,
-              },
-            });
-            closeModal();
-            toast("Staff account created!", "success");
-            render();
-          } catch (err) { toast(err.message, "error"); }
-        };
-      },
+                assigned_course_id: root.querySelector("#stCourse").value || null,
+              };
+              const pw = root.querySelector("#stPw").value;
+              if (pw) payload.password = pw;
+              if (u) {
+                await api(`/api/admin/staff/${u.id}`, { method: "PUT", body: payload });
+                toast("Staff account updated!", "success");
+              } else {
+                payload.role = root.querySelector("#stRole").value;
+                await api("/api/admin/staff", { method: "POST", body: payload });
+                toast("Staff account created!", "success");
+              }
+              closeModal();
+              render();
+            } catch (err) { toast(err.message, "error"); }
+          };
+        },
+      });
+    };
+
+    body.querySelector("#addStaffBtn").onclick = () => openStaffModal(null);
+    body.querySelectorAll("[data-edit-staff]").forEach((btn) => {
+      btn.onclick = () => openStaffModal(staff.find((x) => x.id === Number(btn.dataset.editStaff)));
     });
     body.querySelectorAll("[data-del-staff]").forEach((btn) => {
       btn.onclick = async () => {

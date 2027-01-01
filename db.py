@@ -230,6 +230,7 @@ CREATE TABLE IF NOT EXISTS users (
     bio TEXT DEFAULT '',
     status TEXT NOT NULL DEFAULT 'active',
     email_verified INTEGER NOT NULL DEFAULT 1,
+    assigned_course_id INTEGER,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -563,10 +564,13 @@ def init_db() -> None:
         else:
             conn = _get_sqlite_conn()
             conn.executescript(SQLITE_SCHEMA)
-            # Safe idempotent migration for existing chat_messages table
+            # Safe idempotent migrations for existing databases
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(chat_messages)").fetchall()}
             if "image_url" not in cols:
                 conn.execute("ALTER TABLE chat_messages ADD COLUMN image_url TEXT DEFAULT ''")
+            ucols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+            if "assigned_course_id" not in ucols:
+                conn.execute("ALTER TABLE users ADD COLUMN assigned_course_id INTEGER")
             conn.commit()
         _initialized = True
 

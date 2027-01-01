@@ -726,7 +726,7 @@ window.StudentPortal = (function () {
     body.querySelectorAll("[data-view-cert]").forEach((btn) => {
       btn.onclick = () => openModal("Verified Certificate", `
         <div class="certificate-paper">
-          <div style="font-weight:800;letter-spacing:2px;font-size:12px;color:var(--crimson);">PLACIFY INSTITUTE • LEARN • UPSKILL • GET PLACED</div>
+          <div style="font-weight:800;letter-spacing:2px;font-size:12px;color:var(--crimson);">PLACIFY INSTITUTE • SHAPING YOUR SKILLS FOR SUCCESS</div>
           <h2>Certificate of Completion</h2>
           <p style="font-size:14px;color:var(--muted);margin-top:14px;">This proudly certifies that</p>
           <h1>${esc(data.student_name)}</h1>
