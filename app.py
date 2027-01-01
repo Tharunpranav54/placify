@@ -8,6 +8,7 @@ from config import Config
 from db import close_request_conn, init_db
 from routes.admin_routes import admin_bp
 from routes.auth_routes import auth_bp
+from routes.chat_routes import chat_bp
 from routes.hr_routes import hr_bp
 from routes.public_routes import public_bp
 from routes.student_routes import student_bp
@@ -30,6 +31,7 @@ def create_app() -> Flask:
 
     app.register_blueprint(public_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(chat_bp)
     app.register_blueprint(student_bp)
     app.register_blueprint(trainer_bp)
     app.register_blueprint(admin_bp)

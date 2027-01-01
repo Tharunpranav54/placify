@@ -17,6 +17,7 @@ window.StudentPortal = (function () {
     { key: "projects", icon: "◈", label: "Project" },
     { key: "certificates", icon: "★", label: "Certificate" },
     { key: "jobs", icon: "💼", label: "Placement Jobs" },
+    { key: "chat", icon: "💬", label: "Messages & Chat" },
     { key: "profile", icon: "◉", label: "Profile" },
   ];
 
@@ -30,6 +31,7 @@ window.StudentPortal = (function () {
     projects: "My Project Details",
     certificates: "Certificates",
     jobs: "Placement Jobs Board",
+    chat: "Messages & Doubt Discussion",
     profile: "My Profile & Receipts",
   };
 
@@ -37,6 +39,7 @@ window.StudentPortal = (function () {
     activeTab = tab;
     if (unsubscribe) unsubscribe();
     unsubscribe = onRealtime((ev) => {
+      if (activeTab === "chat") return;
       if (["sync", "courses", "materials", "assignments", "submissions", "attendance", "classes", "projects", "certificates", "notices", "jobs", "progress"].includes(ev.topic)) {
         render();
       }
@@ -64,6 +67,7 @@ window.StudentPortal = (function () {
       else if (activeTab === "projects") await viewProjects(body);
       else if (activeTab === "certificates") await viewCertificates(body);
       else if (activeTab === "jobs") await viewJobs(body);
+      else if (activeTab === "chat") await window.PlacifyChat.mount(body, "community");
       else if (activeTab === "profile") await viewProfile(body);
     } catch (err) {
       body.innerHTML = `<div class="empty-state"><strong>Could not load section</strong>${esc(err.message)}</div>`;

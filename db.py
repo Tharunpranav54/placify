@@ -501,7 +501,20 @@ CREATE TABLE IF NOT EXISTS enquiries (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel TEXT NOT NULL CHECK(channel IN ('support','private','community')),
+    sender_id INTEGER NOT NULL,
+    recipient_id INTEGER,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 -- Indexes for fast 1000+ concurrent user queries
+CREATE INDEX IF NOT EXISTS idx_chat_channel ON chat_messages(channel, id);
+CREATE INDEX IF NOT EXISTS idx_chat_private ON chat_messages(channel, sender_id, recipient_id);
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_enrollments_student ON enrollments(student_id);

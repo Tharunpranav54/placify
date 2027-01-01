@@ -302,3 +302,16 @@ CREATE TABLE IF NOT EXISTS enquiries (
     created_at VARCHAR(30) NOT NULL,
     INDEX idx_enq_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    channel ENUM('support','private','community') NOT NULL,
+    sender_id INT NOT NULL,
+    recipient_id INT NULL,
+    body TEXT NOT NULL,
+    created_at VARCHAR(30) NOT NULL,
+    CONSTRAINT fk_chat_sender FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_chat_recipient FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_chat_channel (channel, id),
+    INDEX idx_chat_private (channel, sender_id, recipient_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

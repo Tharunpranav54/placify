@@ -77,16 +77,8 @@ window.PlacifyApp = (function () {
             </div>
           </div>
           <div class="hero-visual">
-            <div class="hero-image">
-              <img src="assets/poster.jpeg" alt="Placify Institute — Learn, Practice, Grow">
-            </div>
-            <div class="floating-card card-one">
-              <div class="fc-icon">▶</div>
-              <div><strong>Live Google Meet</strong><small>Interactive classes</small></div>
-            </div>
-            <div class="floating-card card-two">
-              <div class="fc-icon">✓</div>
-              <div><strong>Verified Certificates</strong><small>Admin approved</small></div>
+            <div class="hero-image hero-poster-frame">
+              <img src="assets/hero-poster.jpg" alt="Placify Institute — Your Campus Placement Partner">
             </div>
           </div>
         </section>
@@ -103,44 +95,6 @@ window.PlacifyApp = (function () {
             <span>PRACTICE WITH CONFIDENCE ✳</span>
             <span>BUILD REAL PROJECTS ✳</span>
             <span>GET PLACED ✳</span>
-          </div>
-        </section>
-
-        <!-- COMPLETE 5-ROLE FLOW -->
-        <section class="flow-strip section-wrap" id="flow">
-          <div class="eyebrow"><span></span> Complete Platform Flow</div>
-          <h2>One platform. <span>Every role connected.</span></h2>
-          <div class="flow-grid">
-            <div class="flow-card">
-              <div class="flow-card-head">Home Page</div>
-              <ul>
-                <li>Course Catalog</li><li>Real-Time Updates</li><li>Enquiry to Admin</li><li>Login / Register</li>
-              </ul>
-            </div>
-            <div class="flow-card">
-              <div class="flow-card-head">Student Flow</div>
-              <ul>
-                <li>Register & OTP</li><li>Enroll Courses</li><li>Attend Meet Classes</li><li>Submit Assignments</li><li>Track Progress & Cert</li>
-              </ul>
-            </div>
-            <div class="flow-card">
-              <div class="flow-card-head">Trainer Flow</div>
-              <ul>
-                <li>Upload Videos</li><li>Upload Notes</li><li>Create Assignment</li><li>Mark Attendance</li><li>Review Projects</li>
-              </ul>
-            </div>
-            <div class="flow-card">
-              <div class="flow-card-head">Admin Flow</div>
-              <ul>
-                <li>Manage Students + CSV</li><li>Manage Courses</li><li>Manage Trainers</li><li>View Payments</li><li>Approve Certs & Reports</li>
-              </ul>
-            </div>
-            <div class="flow-card">
-              <div class="flow-card-head">HR Flow</div>
-              <ul>
-                <li>Monitor Students</li><li>View Performance</li><li>Manage Jobs</li><li>Track Applicants</li><li>Export Reports</li>
-              </ul>
-            </div>
           </div>
         </section>
 
@@ -275,7 +229,7 @@ window.PlacifyApp = (function () {
             <a href="#about">About Placify</a>
             <a href="#courses">Our Courses</a>
             <a href="#benefits">Why Placify</a>
-            <a href="#flow">Platform Flow</a>
+            <a href="#contact">Contact Us</a>
           </div>
           <div class="footer-column">
             <h4>Portals</h4>

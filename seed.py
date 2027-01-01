@@ -353,4 +353,26 @@ def seed_if_empty() -> None:
          "Interested in the upcoming evening batch and fee structure.", "new", "", now),
     )
 
+    # 15. Starter Chat Messages (Community, Support Helpdesk, Private 1-on-1)
+    execute(
+        "INSERT INTO chat_messages (channel,sender_id,recipient_id,body,created_at) VALUES (?,?,?,?,?)",
+        ("community", trainer1_id, None, "Welcome everyone! Use this Student Discussion room to share coding doubts and help each other grow.", now),
+    )
+    execute(
+        "INSERT INTO chat_messages (channel,sender_id,recipient_id,body,created_at) VALUES (?,?,?,?,?)",
+        ("community", student_ids[0], None, "Hi team! Anyone finished the OOPs Banking Console App assignment? Happy to discuss logic!", now),
+    )
+    execute(
+        "INSERT INTO chat_messages (channel,sender_id,recipient_id,body,created_at) VALUES (?,?,?,?,?)",
+        ("support", student_ids[0], None, "Hello Admin/Trainer, when does the next Java Full Stack live class start?", now),
+    )
+    execute(
+        "INSERT INTO chat_messages (channel,sender_id,recipient_id,body,created_at) VALUES (?,?,?,?,?)",
+        ("support", admin_id, student_ids[0], "Hi Tharun! Today at 7:00 PM on Google Meet. Check your Online Classes tab for the live link.", now),
+    )
+    execute(
+        "INSERT INTO chat_messages (channel,sender_id,recipient_id,body,created_at) VALUES (?,?,?,?,?)",
+        ("private", trainer1_id, student_ids[0], "Hi Tharun, great progress on Smart Diet Planner! Message me here privately anytime you have doubts.", now),
+    )
+
     _ = query_one("SELECT id FROM users WHERE id = ?", (owner_id,))

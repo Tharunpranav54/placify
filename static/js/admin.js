@@ -16,6 +16,7 @@ window.AdminPortal = (function () {
       { key: "certificates", icon: "★", label: "Certificates" },
       { key: "enquiries", icon: "✉", label: "Enquiries" },
       { key: "notices", icon: "📣", label: "Notices" },
+      { key: "chat", icon: "💬", label: "Messages & Chat" },
       { key: "reports", icon: "📊", label: "Reports" },
     ];
   }
@@ -30,13 +31,18 @@ window.AdminPortal = (function () {
     certificates: "Certificate Approvals",
     enquiries: "Website Enquiries",
     notices: "Notices & Announcements",
+    chat: "Messages & Doubt Discussion",
     reports: "Reports & CSV Exports",
   };
 
   function mount(tab = "dashboard") {
     activeTab = tab;
     if (unsubscribe) unsubscribe();
-    unsubscribe = onRealtime(() => render());
+    unsubscribe = onRealtime((ev) => {
+      if (activeTab === "chat") return;
+      if (ev.topic === "chat") return;
+      render();
+    });
     render();
   }
 
@@ -61,6 +67,7 @@ window.AdminPortal = (function () {
       else if (activeTab === "certificates") await viewCertificates(body);
       else if (activeTab === "enquiries") await viewEnquiries(body);
       else if (activeTab === "notices") await viewNotices(body);
+      else if (activeTab === "chat") await window.PlacifyChat.mount(body, "support");
       else if (activeTab === "reports") viewReports(body);
     } catch (err) {
       body.innerHTML = `<div class="empty-state"><strong>Error loading view</strong>${esc(err.message)}</div>`;

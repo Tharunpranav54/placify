@@ -14,6 +14,7 @@ window.TrainerPortal = (function () {
     { key: "attendance", icon: "✓", label: "Mark Attendance" },
     { key: "classes", icon: "📹", label: "Online Classes" },
     { key: "projects", icon: "◈", label: "Review Projects" },
+    { key: "chat", icon: "💬", label: "Messages & Chat" },
     { key: "students", icon: "👥", label: "View Students" },
   ];
 
@@ -25,6 +26,7 @@ window.TrainerPortal = (function () {
     attendance: "Mark Student Attendance",
     classes: "Google Meet Live Classes",
     projects: "Student Project Reviews",
+    chat: "Messages & Doubt Discussion",
     students: "Enrolled Students",
   };
 
@@ -32,6 +34,7 @@ window.TrainerPortal = (function () {
     activeTab = tab;
     if (unsubscribe) unsubscribe();
     unsubscribe = onRealtime((ev) => {
+      if (activeTab === "chat") return;
       if (["sync", "materials", "assignments", "submissions", "attendance", "classes", "projects", "students", "courses"].includes(ev.topic)) {
         render();
       }
@@ -64,6 +67,7 @@ window.TrainerPortal = (function () {
       else if (activeTab === "attendance") await viewAttendance(body);
       else if (activeTab === "classes") await viewClasses(body);
       else if (activeTab === "projects") await viewProjects(body);
+      else if (activeTab === "chat") await window.PlacifyChat.mount(body, "support");
       else if (activeTab === "students") await viewStudents(body);
     } catch (err) {
       body.innerHTML = `<div class="empty-state"><strong>Error loading view</strong>${esc(err.message)}</div>`;
