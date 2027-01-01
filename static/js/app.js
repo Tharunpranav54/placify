@@ -170,7 +170,7 @@ window.PlacifyApp = (function () {
             <p>Submit your enquiry directly to the Placify Admin Dashboard in real time. Our team will reach out with batch timings and next steps.</p>
             <div class="contact-links">
               <a class="contact-info-pill" href="${esc(publicInfo.map_url || "https://maps.google.com/?q=Chennai")}" target="_blank" rel="noopener">📍 ${esc(publicInfo.address || "Chennai, Tamil Nadu, India")} — View Map ↗</a>
-              <a class="contact-info-pill" href="mailto:${esc(publicInfo.email || "admissions@placify.edu")}">✉ ${esc(publicInfo.email || "admissions@placify.edu")}</a>
+              <a class="contact-info-pill" href="mailto:${esc(publicInfo.email || "placify1028@gmail.com")}">✉ ${esc(publicInfo.email || "placify1028@gmail.com")}</a>
               <a class="contact-info-pill" href="${esc(publicInfo.instagram_url || "https://www.instagram.com/placify.institute?utm_source=qr&hvrq=ZzJ4ZDNkMTZkMTZ1")}" target="_blank" rel="noopener">◎ Follow @placify.institute ↗</a>
             </div>
           </div>

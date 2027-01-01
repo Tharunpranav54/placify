@@ -309,6 +309,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     sender_id INT NOT NULL,
     recipient_id INT NULL,
     body TEXT NOT NULL,
+    image_url VARCHAR(500) DEFAULT '',
     created_at VARCHAR(30) NOT NULL,
     CONSTRAINT fk_chat_sender FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_chat_recipient FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE,

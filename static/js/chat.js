@@ -1,9 +1,11 @@
-/* Placify Real-Time 3-Channel Chatbox with clear "Sending to: Group / Admin / Trainer / Private" picker */
+/* Placify Real-Time 3-Channel Chatbox with "Sending to:" picker & photo doubt uploads */
 window.PlacifyChat = (function () {
-  const { esc, api, toast, getUser, onRealtime } = window.Placify;
+  const { esc, api, toast, openModal, closeModal, getUser, onRealtime } = window.Placify;
 
   let activeChannel = "community"; // community | support | private
   let selectedPeerId = null;
+  let pendingImageFile = null;
+  let pendingImagePreview = "";
   let contactsCache = [];
   let supportThreadsCache = [];
   let messagesCache = [];
@@ -24,6 +26,12 @@ window.PlacifyChat = (function () {
   function formatTime(ts) {
     if (!ts) return "";
     return ts.slice(11, 16) + " • " + ts.slice(5, 10);
+  }
+
+  function clearPendingImage() {
+    if (pendingImagePreview) URL.revokeObjectURL(pendingImagePreview);
+    pendingImageFile = null;
+    pendingImagePreview = "";
   }
 
   function getSelectedTargetValue() {
@@ -111,6 +119,30 @@ window.PlacifyChat = (function () {
     return opts.join("");
   }
 
+  function renderPreviewChip() {
+    const bar = hostEl?.querySelector("#chatImgPreviewBar");
+    if (!bar) return;
+    if (!pendingImageFile) {
+      bar.classList.add("hidden");
+      bar.innerHTML = "";
+      return;
+    }
+    bar.classList.remove("hidden");
+    bar.innerHTML = `
+      <div class="chat-preview-chip">
+        <img src="${esc(pendingImagePreview)}" alt="Selected photo">
+        <span>${esc(pendingImageFile.name)}</span>
+        <button type="button" id="chatRemoveImgBtn" title="Remove photo">×</button>
+      </div>
+    `;
+    bar.querySelector("#chatRemoveImgBtn").onclick = () => {
+      clearPendingImage();
+      const fileInput = hostEl.querySelector("#chatImgInput");
+      if (fileInput) fileInput.value = "";
+      renderPreviewChip();
+    };
+  }
+
   function renderShell() {
     if (!hostEl) return;
     const me = getUser();
@@ -124,7 +156,7 @@ window.PlacifyChat = (function () {
     );
 
     let channelHeading = "Student Doubt Discussion";
-    let channelSub = "Students discuss & clear doubts together. Trainers & Admin can also join and answer.";
+    let channelSub = "Students discuss & clear doubts together (photos supported). Trainers & Admin can reply.";
     if (activeChannel === "support") {
       const sp = supportThreadsCache.find((x) => x.id === selectedPeerId);
       channelHeading = isStaff
@@ -132,7 +164,7 @@ window.PlacifyChat = (function () {
         : "Message Admin & Trainers";
       channelSub = isStaff
         ? "Reply to student questions directly from the Helpdesk."
-        : "Send questions directly to Placify Admin & Trainers.";
+        : "Send questions or doubt screenshots directly to Placify Admin & Trainers.";
     } else if (activeChannel === "private") {
       const cp = contactsCache.find((x) => x.id === selectedPeerId);
       channelHeading = cp ? `Private Chat — ${cp.name}` : "Private 1-on-1 Chat";
@@ -194,9 +226,13 @@ window.PlacifyChat = (function () {
               </select>
             </div>
 
+            <div id="chatImgPreviewBar" class="chat-preview-bar hidden"></div>
+
             <form class="chat-composer" id="chatForm">
+              <input type="file" id="chatImgInput" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+              <button type="button" class="chat-attach-btn" id="chatAttachBtn" title="Attach doubt screenshot" ${canSend ? "" : "disabled"}>📎 Photo</button>
               <input type="text" id="chatInput" maxlength="2000" autocomplete="off"
-                placeholder="${activeChannel === "community" ? "Type doubt for Student Group..." : "Type your message..."}"
+                placeholder="${activeChannel === "community" ? "Type doubt or attach a screenshot..." : "Type your message or attach a photo..."}"
                 ${canSend ? "" : "disabled"}>
               <button type="submit" class="primary-btn" ${canSend ? "" : "disabled"}>Send ↗</button>
             </form>
@@ -204,6 +240,8 @@ window.PlacifyChat = (function () {
         </div>
       </div>
     `;
+
+    renderPreviewChip();
 
     hostEl.querySelectorAll("[data-ch]").forEach((btn) => {
       btn.onclick = async () => {
@@ -235,27 +273,58 @@ window.PlacifyChat = (function () {
       await refreshMessages(true);
     });
 
+    const imgInput = hostEl.querySelector("#chatImgInput");
+    hostEl.querySelector("#chatAttachBtn")?.addEventListener("click", () => imgInput?.click());
+    imgInput?.addEventListener("change", () => {
+      const file = imgInput.files?.[0];
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        toast("Image must be smaller than 10 MB.", "error");
+        imgInput.value = "";
+        return;
+      }
+      clearPendingImage();
+      pendingImageFile = file;
+      pendingImagePreview = URL.createObjectURL(file);
+      renderPreviewChip();
+    });
+
     hostEl.querySelector("#chatForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const inp = hostEl.querySelector("#chatInput");
       const text = inp.value.trim();
-      if (!text) return;
+      if (!text && !pendingImageFile) return;
+      const sendBtn = e.target.querySelector("button[type=submit]");
       inp.disabled = true;
+      sendBtn.disabled = true;
       try {
-        await api("/api/chat/messages", {
-          method: "POST",
-          body: {
-            channel: activeChannel,
-            recipient_id: activeChannel === "community" ? null : selectedPeerId,
-            body: text,
-          },
-        });
+        if (pendingImageFile) {
+          const fd = new FormData();
+          fd.append("channel", activeChannel);
+          if (activeChannel !== "community" && selectedPeerId) fd.append("recipient_id", String(selectedPeerId));
+          fd.append("body", text);
+          fd.append("image", pendingImageFile);
+          await api("/api/chat/messages", { method: "POST", body: fd });
+          clearPendingImage();
+          if (imgInput) imgInput.value = "";
+          renderPreviewChip();
+        } else {
+          await api("/api/chat/messages", {
+            method: "POST",
+            body: {
+              channel: activeChannel,
+              recipient_id: activeChannel === "community" ? null : selectedPeerId,
+              body: text,
+            },
+          });
+        }
         inp.value = "";
         await refreshMessages(true);
       } catch (err) {
         toast(err.message, "error");
       } finally {
         inp.disabled = false;
+        sendBtn.disabled = false;
         inp.focus();
       }
     });
@@ -271,7 +340,7 @@ window.PlacifyChat = (function () {
       const res = await api(`/api/chat/messages?${qs.toString()}`);
       messagesCache = res.messages || [];
       if (!messagesCache.length) {
-        feed.innerHTML = `<div class="empty-state" style="margin:auto;"><strong>No messages yet</strong>Start the conversation below!</div>`;
+        feed.innerHTML = `<div class="empty-state" style="margin:auto;"><strong>No messages yet</strong>Ask a doubt or upload a screenshot below!</div>`;
         return;
       }
       const canModerate = ["admin", "owner"].includes(me?.role);
@@ -286,11 +355,23 @@ window.PlacifyChat = (function () {
                 <span class="chat-time">${esc(formatTime(m.created_at))}</span>
                 ${(mine || canModerate) ? `<button class="chat-del-btn" data-del-msg="${m.id}" title="Delete message">×</button>` : ""}
               </div>
-              <div class="chat-msg-body">${esc(m.body)}</div>
+              ${m.image_url ? `<img src="${esc(m.image_url)}" alt="Shared photo" class="chat-msg-img" data-zoom-img="${esc(m.image_url)}">` : ""}
+              ${m.body ? `<div class="chat-msg-body">${esc(m.body)}</div>` : ""}
             </div>
           </div>
         `;
       }).join("");
+      feed.querySelectorAll("[data-zoom-img]").forEach((img) => {
+        img.onclick = () => openModal("Shared Photo", `
+          <div style="text-align:center;">
+            <img src="${esc(img.dataset.zoomImg)}" alt="Doubt screenshot" style="max-width:100%;max-height:70vh;border-radius:10px;margin:0 auto;">
+          </div>
+          <div class="modal-actions">
+            <a href="${esc(img.dataset.zoomImg)}" target="_blank" rel="noopener" class="outline-btn">Open Full Size ↗</a>
+            <button type="button" class="primary-btn" id="closeZoomBtn">Close</button>
+          </div>
+        `, { wide: true, onOpen: (root) => { root.querySelector("#closeZoomBtn").onclick = closeModal; } });
+      });
       feed.querySelectorAll("[data-del-msg]").forEach((btn) => {
         btn.onclick = async () => {
           if (!confirm("Delete this message?")) return;

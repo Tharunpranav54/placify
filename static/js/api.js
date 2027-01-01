@@ -20,27 +20,31 @@ window.Placify = (function () {
     return "₹" + num.toLocaleString("en-IN");
   }
 
+  // Use sessionStorage so multiple tabs/roles (Admin, Trainer, Student, Owner) stay isolated with ZERO clash!
   function getToken() {
-    try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
+    try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
   }
 
   function getUser() {
     try {
-      const raw = localStorage.getItem(USER_KEY);
+      const raw = sessionStorage.getItem(USER_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch { return null; }
   }
 
   function setSession(token, user) {
-    localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    sessionStorage.setItem(TOKEN_KEY, token);
+    sessionStorage.setItem(USER_KEY, JSON.stringify(user));
   }
 
   function updateUser(user) {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    sessionStorage.setItem(USER_KEY, JSON.stringify(user));
   }
 
   function clearSession() {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(USER_KEY);
+    // Clean up any legacy shared localStorage session keys
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     stopRealtime();

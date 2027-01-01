@@ -65,7 +65,7 @@ class Config:
     # Institute Branding (easy to customize via .env without touching code)
     INSTITUTE_NAME = os.environ.get("INSTITUTE_NAME", "Placify Institute")
     INSTITUTE_TAGLINE = os.environ.get("INSTITUTE_TAGLINE", "Learn • Upskill • Get Placed")
-    INSTITUTE_EMAIL = os.environ.get("INSTITUTE_EMAIL", "admissions@placify.edu")
+    INSTITUTE_EMAIL = os.environ.get("INSTITUTE_EMAIL", "placify1028@gmail.com")
     INSTITUTE_PHONE = os.environ.get("INSTITUTE_PHONE", "+91 98765 43210")
     INSTITUTE_ADDRESS = os.environ.get("INSTITUTE_ADDRESS", "Chennai, Tamil Nadu, India")
     INSTITUTE_MAP_URL = os.environ.get(

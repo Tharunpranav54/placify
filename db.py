@@ -507,6 +507,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     sender_id INTEGER NOT NULL,
     recipient_id INTEGER,
     body TEXT NOT NULL,
+    image_url TEXT DEFAULT '',
     created_at TEXT NOT NULL,
     FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE
@@ -562,6 +563,10 @@ def init_db() -> None:
         else:
             conn = _get_sqlite_conn()
             conn.executescript(SQLITE_SCHEMA)
+            # Safe idempotent migration for existing chat_messages table
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(chat_messages)").fetchall()}
+            if "image_url" not in cols:
+                conn.execute("ALTER TABLE chat_messages ADD COLUMN image_url TEXT DEFAULT ''")
             conn.commit()
         _initialized = True
 

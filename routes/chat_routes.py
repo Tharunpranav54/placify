@@ -1,15 +1,35 @@
-"""Real-time multi-channel Chat API:
+"""Real-time multi-channel Chat API with photo attachments:
 - support: Student <-> Trainers & Admin helpdesk (separate thread per student)
 - private: Strict 1-on-1 Private Chat between Student <-> Trainer/Admin
 - community: Student Peer Doubt Discussion (students discuss freely; trainers & admin can view/answer)
 """
+import secrets
+from pathlib import Path
+
 from flask import Blueprint, g, jsonify, request
+from werkzeug.utils import secure_filename
 
 from auth import require_auth
+from config import Config
 from db import execute, query_all, query_one, utc_now
 from realtime import hub
 
 chat_bp = Blueprint("chat", __name__, url_prefix="/api/chat")
+_ALLOWED_IMG_EXT = {"png", "jpg", "jpeg", "webp", "gif"}
+
+
+def _save_chat_image(file_storage) -> str:
+    if not file_storage or not file_storage.filename:
+        return ""
+    orig = secure_filename(file_storage.filename)
+    ext = orig.rsplit(".", 1)[-1].lower() if "." in orig else ""
+    if ext not in _ALLOWED_IMG_EXT:
+        raise ValueError("Only PNG, JPG, JPEG, WEBP, or GIF images are allowed.")
+    upload_dir = Path(Config.UPLOAD_FOLDER)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    fname = f"chat_{secrets.token_hex(8)}_{orig}"
+    file_storage.save(str(upload_dir / fname))
+    return f"/api/uploads/{fname}"
 
 
 @chat_bp.get("/contacts")
@@ -55,7 +75,8 @@ def list_messages():
         return jsonify({"error": "Invalid chat channel."}), 400
 
     base_select = (
-        "SELECT m.id, m.channel, m.sender_id, m.recipient_id, m.body, m.created_at, "
+        "SELECT m.id, m.channel, m.sender_id, m.recipient_id, m.body, "
+        "COALESCE(m.image_url, '') AS image_url, m.created_at, "
         "u.name AS sender_name, u.role AS sender_role "
         "FROM chat_messages m JOIN users u ON u.id = m.sender_id "
     )
@@ -102,16 +123,27 @@ def list_messages():
 @require_auth(["student", "trainer", "admin", "owner"])
 def send_message():
     me = g.current_user
-    data = request.get_json(silent=True) or {}
-    channel = (data.get("channel") or "community").strip().lower()
-    body = (data.get("body") or "").strip()
-    peer_raw = data.get("recipient_id")
+    image_url = ""
+    if request.content_type and "multipart/form-data" in request.content_type:
+        channel = (request.form.get("channel") or "community").strip().lower()
+        body = (request.form.get("body") or "").strip()
+        peer_raw = request.form.get("recipient_id")
+        try:
+            image_url = _save_chat_image(request.files.get("image"))
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+    else:
+        data = request.get_json(silent=True) or {}
+        channel = (data.get("channel") or "community").strip().lower()
+        body = (data.get("body") or "").strip()
+        peer_raw = data.get("recipient_id")
+
     recipient_id = int(peer_raw) if str(peer_raw or "").isdigit() else None
 
     if channel not in ("support", "private", "community"):
         return jsonify({"error": "Invalid chat channel."}), 400
-    if not body:
-        return jsonify({"error": "Message cannot be empty."}), 400
+    if not body and not image_url:
+        return jsonify({"error": "Please enter a message or attach a photo."}), 400
     if channel == "private" and not recipient_id:
         return jsonify({"error": "Select a person to start private chat."}), 400
     if channel == "support" and me["role"] != "student" and not recipient_id:
@@ -124,9 +156,9 @@ def send_message():
 
     now = utc_now()
     mid = execute(
-        "INSERT INTO chat_messages (channel, sender_id, recipient_id, body, created_at) "
-        "VALUES (?,?,?,?,?)",
-        (channel, me["id"], recipient_id, body[:2000], now),
+        "INSERT INTO chat_messages (channel, sender_id, recipient_id, body, image_url, created_at) "
+        "VALUES (?,?,?,?,?,?)",
+        (channel, me["id"], recipient_id, body[:2000], image_url, now),
     )
     hub.publish("chat", {"id": mid, "channel": channel, "sender_id": me["id"], "recipient_id": recipient_id})
     return jsonify({
@@ -138,6 +170,7 @@ def send_message():
             "sender_id": me["id"],
             "recipient_id": recipient_id,
             "body": body[:2000],
+            "image_url": image_url,
             "sender_name": me["name"],
             "sender_role": me["role"],
             "created_at": now,
