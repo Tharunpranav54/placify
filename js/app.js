@@ -438,6 +438,47 @@ window.PlacifyApp = (function () {
     else renderForgotForm(host);
   }
 
+  const EYE_OPEN_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const EYE_OFF_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+  const GOOGLE_SVG = `<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
+
+  function pwFieldHtml(id, placeholder, extraAttrs = "") {
+    return `
+      <div class="pw-wrap">
+        <input type="password" id="${id}" placeholder="${esc(placeholder)}" ${extraAttrs}>
+        <button type="button" class="pw-eye-btn" data-toggle-pw="${id}" aria-label="Show or hide password">${EYE_OPEN_SVG}</button>
+      </div>
+    `;
+  }
+
+  function bindPwToggles(scope) {
+    scope.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+      btn.onclick = () => {
+        const inp = scope.querySelector("#" + btn.dataset.togglePw);
+        if (!inp) return;
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      };
+    });
+  }
+
+  function bindGoogleBtn(btn) {
+    btn?.addEventListener("click", () => {
+      openModal("Continue with Google", `
+        <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:14px;">
+          Live Google OAuth Sign-In activates automatically once your Google Cloud <code>GOOGLE_CLIENT_ID</code> is added in production environment settings.
+        </p>
+        <p style="font-size:13px;color:var(--black);margin-bottom:16px;">
+          Right now, please use your <strong>Gmail address & password</strong> to Login or Register in seconds!
+        </p>
+        <div class="modal-actions">
+          <button type="button" class="primary-btn" id="googleModalOk">Got it</button>
+        </div>
+      `, { onOpen: (root) => { root.querySelector("#googleModalOk").onclick = closeModal; } });
+    });
+  }
+
   function renderLoginForm(host) {
     const showDemos = publicInfo.show_demo_logins !== false;
     host.innerHTML = `
@@ -450,13 +491,15 @@ window.PlacifyApp = (function () {
         </div>
         <div class="form-field">
           <label>Password</label>
-          <input type="password" id="loginPassword" required placeholder="Enter password">
+          ${pwFieldHtml("loginPassword", "Enter password", "required")}
         </div>
         <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
           <button type="button" id="forgotLink" style="background:none;border:none;color:var(--red);font-size:12px;font-weight:700;">Forgot password?</button>
         </div>
         <button type="submit" class="primary-btn" style="width:100%;">Login to Dashboard ↗</button>
       </form>
+      <div class="auth-divider">or</div>
+      <button type="button" class="google-btn" id="googleLoginBtn">${GOOGLE_SVG}<span>Continue with Google</span></button>
       ${showDemos ? `
       <div class="demo-box">
         <div class="demo-box-title">Quick Demo Logins (Password: Placify@123)</div>
@@ -469,6 +512,8 @@ window.PlacifyApp = (function () {
         </div>
       </div>` : ""}
     `;
+    bindPwToggles(host);
+    bindGoogleBtn(host.querySelector("#googleLoginBtn"));
     host.querySelector("#forgotLink").onclick = () => { authMode = "forgot"; renderAuth(); };
     host.querySelectorAll("[data-demo]").forEach((btn) => {
       btn.onclick = () => {
@@ -505,28 +550,41 @@ window.PlacifyApp = (function () {
       <h2>Create Account</h2>
       <p class="sub">Students register freely. Course Admins, Trainers & HR enter your team Invite Code.</p>
       <form id="registerForm">
-        <div class="form-row">
-          <div class="form-field">
-            <label>Register As</label>
-            <select id="regRole">
-              <option value="student">Student</option>
-              <option value="trainer">Course Trainer</option>
-              <option value="admin">Course Admin</option>
-              <option value="hr">HR Team</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label id="regCourseLabel">Interested Course</label>
-            <select id="regCourse">
-              <option value="">Choose later</option>
-              ${publicCourses.map((c) => `<option value="${c.id}">${esc(c.title)} (${formatINR(c.fee)})</option>`).join("")}
-            </select>
-          </div>
+        <div class="form-field">
+          <label>Register As</label>
+          <select id="regRole">
+            <option value="student">Student</option>
+            <option value="trainer">Course Trainer</option>
+            <option value="admin">Course Admin</option>
+            <option value="hr">HR Team</option>
+          </select>
         </div>
+
         <div class="form-field hidden" id="inviteCodeWrap">
           <label>Team Invite Code <small style="color:var(--red);">(Required for Admin / Trainer / HR)</small></label>
           <input id="regInviteCode" placeholder="Enter your Placify team invite code">
         </div>
+
+        <div class="form-field" id="courseFieldWrap">
+          <label id="regCourseLabel">Interested Course</label>
+          <select id="regCourse">
+            <option value="">Select a course</option>
+            ${publicCourses.map((c) => `<option value="${c.id}">${esc(c.title)}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="form-field hidden" id="importanceFieldWrap">
+          <label id="importanceLabel">Important Role Focus / Priority</label>
+          <select id="regImportance">
+            <option value="Placements & Drives">Placements & Drives</option>
+            <option value="Student Monitoring">Student Monitoring</option>
+            <option value="Interview Scheduling">Interview Scheduling</option>
+            <option value="Campus Coordination">Campus Coordination</option>
+            <option value="Course Operations & Quality">Course Operations & Quality</option>
+            <option value="Live Training & Doubt Solving">Live Training & Doubt Solving</option>
+          </select>
+        </div>
+
         <div class="form-field">
           <label>Full Name</label>
           <input id="regName" required placeholder="Your full name">
@@ -537,58 +595,109 @@ window.PlacifyApp = (function () {
             <input type="email" id="regEmail" required placeholder="you@gmail.com">
           </div>
           <div class="form-field">
-            <label>Phone</label>
+            <label>Phone Number</label>
             <input type="tel" id="regPhone" required placeholder="+91 ...">
           </div>
         </div>
-        <div class="form-row" id="studentExtraWrap">
-          <div class="form-field">
-            <label>College</label>
-            <input id="regCollege" placeholder="College name">
+
+        <div id="studentExtraWrap">
+          <div class="form-row">
+            <div class="form-field">
+              <label>College Name</label>
+              <input id="regCollege" placeholder="Enter college name">
+            </div>
+            <div class="form-field">
+              <label>Department</label>
+              <input id="regDept" placeholder="CSE / IT / ECE">
+            </div>
           </div>
-          <div class="form-field">
-            <label>Department</label>
-            <input id="regDept" placeholder="CSE / IT / ECE">
+          <div class="form-row">
+            <div class="form-field">
+              <label>Degree</label>
+              <select id="regDegree">
+                <option value="">Select degree</option>
+                <option>B.E</option><option>B.Tech</option><option>B.Sc</option>
+                <option>BCA</option><option>MCA</option><option>M.Sc</option><option>Other</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Year of Study</label>
+              <select id="regYear">
+                <option value="">Select year</option>
+                <option>1st Year</option><option>2nd Year</option><option>3rd Year</option>
+                <option>4th Year</option><option>Graduate</option>
+              </select>
+            </div>
           </div>
         </div>
+
+        <div class="form-field hidden" id="staffDeptWrap">
+          <label>Department / Specialization</label>
+          <input id="regStaffDept" placeholder="e.g., Full Stack / Placements / HR">
+        </div>
+
         <div class="form-field">
           <label>Password (6+ characters)</label>
-          <input type="password" id="regPassword" minlength="6" required placeholder="Create password">
+          ${pwFieldHtml("regPassword", "Create password", 'minlength="6" required')}
         </div>
         <button type="submit" class="primary-btn" style="width:100%;">Continue & Verify Email →</button>
       </form>
+      <div class="auth-divider">or</div>
+      <button type="button" class="google-btn" id="googleRegBtn">${GOOGLE_SVG}<span>Continue with Google</span></button>
     `;
+    bindPwToggles(host);
+    bindGoogleBtn(host.querySelector("#googleRegBtn"));
+
     const roleSel = host.querySelector("#regRole");
     const inviteWrap = host.querySelector("#inviteCodeWrap");
     const inviteInp = host.querySelector("#regInviteCode");
+    const courseWrap = host.querySelector("#courseFieldWrap");
     const courseLabel = host.querySelector("#regCourseLabel");
     const courseSel = host.querySelector("#regCourse");
-    const extraWrap = host.querySelector("#studentExtraWrap");
+    const impWrap = host.querySelector("#importanceFieldWrap");
+    const impLabel = host.querySelector("#importanceLabel");
+    const studentExtra = host.querySelector("#studentExtraWrap");
+    const staffDeptWrap = host.querySelector("#staffDeptWrap");
+
     roleSel.onchange = () => {
       const r = roleSel.value;
-      const isStaff = r !== "student";
-      inviteWrap.classList.toggle("hidden", !isStaff);
-      inviteInp.required = isStaff;
-      extraWrap.classList.toggle("hidden", isStaff);
-      courseLabel.textContent = (r === "admin" || r === "trainer") ? "Assigned Course (Required)" : "Interested Course";
+      const isStudent = r === "student";
+      const isHr = r === "hr";
+      inviteWrap.classList.toggle("hidden", isStudent);
+      inviteInp.required = !isStudent;
+      studentExtra.classList.toggle("hidden", !isStudent);
+      staffDeptWrap.classList.toggle("hidden", isStudent);
+
+      // HR does NOT get Interested Course; instead gets Important Role Focus / Priority
+      courseWrap.classList.toggle("hidden", isHr);
       courseSel.required = (r === "admin" || r === "trainer");
+      courseLabel.textContent = (r === "admin" || r === "trainer") ? "Assigned Course (Required)" : "Interested Course";
+
+      impWrap.classList.toggle("hidden", isStudent);
+      impLabel.textContent = isHr ? "Important Focus Area (HR Priority)" : "Important Focus / Priority";
     };
+
     host.querySelector("#registerForm").onsubmit = async (e) => {
       e.preventDefault();
+      const r = roleSel.value;
+      const isStudent = r === "student";
       const btn = e.target.querySelector("button[type=submit]");
       btn.disabled = true;
       try {
         const res = await api("/api/auth/register", {
           method: "POST",
           body: {
-            role: roleSel.value,
+            role: r,
             invite_code: inviteInp.value.trim(),
             name: host.querySelector("#regName").value,
             email: host.querySelector("#regEmail").value,
             phone: host.querySelector("#regPhone").value,
-            college: host.querySelector("#regCollege").value,
-            department: host.querySelector("#regDept").value,
-            course_id: courseSel.value || null,
+            college: isStudent ? host.querySelector("#regCollege").value : "",
+            department: isStudent ? host.querySelector("#regDept").value : host.querySelector("#regStaffDept").value,
+            degree: isStudent ? host.querySelector("#regDegree").value : "",
+            year_of_study: isStudent ? host.querySelector("#regYear").value : "",
+            course_id: r === "hr" ? null : (courseSel.value || null),
+            bio: isStudent ? "" : `Priority: ${host.querySelector("#regImportance").value}`,
             password: host.querySelector("#regPassword").value,
           },
         });
@@ -650,11 +759,12 @@ window.PlacifyApp = (function () {
         <div id="fpOtpBanner" class="otp-banner hidden"></div>
         <form id="fpResetForm">
           <div class="form-field"><label>6-Digit Code</label><input id="fpCode" required></div>
-          <div class="form-field"><label>New Password</label><input type="password" id="fpNewPw" minlength="6" required></div>
+          <div class="form-field"><label>New Password</label>${pwFieldHtml("fpNewPw", "Enter new password", 'minlength="6" required')}</div>
           <button type="submit" class="primary-btn" style="width:100%;">Update Password</button>
         </form>
       </div>
     `;
+    bindPwToggles(host);
     host.querySelector("#forgotReqForm").onsubmit = async (e) => {
       e.preventDefault();
       const email = host.querySelector("#fpEmail").value;
