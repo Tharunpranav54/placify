@@ -137,12 +137,16 @@
     ];
     const job_applications = [];
     const enquiries = [];
+    const quizzes = [
+      { id: 1, course_id: 1, title: "Java Basics & OOPs Quiz", description: "Quick auto-graded concept check", pass_pct: 60, questions: [{ q: "Which keyword creates an object in Java?", options: ["new", "make", "create"], answer: 0 }, { q: "Which concept allows one interface, multiple forms?", options: ["Encapsulation", "Polymorphism", "Compilation"], answer: 1 }], attempts: [] },
+      { id: 2, course_id: 2, title: "Python Fundamentals Quiz", description: "Core Python syntax & data types", pass_pct: 60, questions: [{ q: "Which keyword defines a function in Python?", options: ["func", "def", "function"], answer: 1 }, { q: "Which type is immutable in Python?", options: ["List", "Dictionary", "Tuple"], answer: 2 }], attempts: [] },
+    ];
     const chat_messages = [
       { id: 1, channel: "community", sender_id: 5, recipient_id: null, body: "Welcome everyone! Share coding doubts or screenshots here.", image_url: "", created_at: now },
       { id: 2, channel: "support", sender_id: 2, recipient_id: 16, body: "Hi! Message our Admin & Trainers team anytime here.", image_url: "", created_at: now },
       { id: 3, channel: "private", sender_id: 5, recipient_id: 16, body: "Hi Tharun, ask your Java doubts privately here anytime!", image_url: "", created_at: now },
     ];
-    return { users, courses, modules, batches, enrollments, module_progress, materials, assignments, submissions, attendance, live_classes, projects, payments, certificates, notices, jobs, job_applications, enquiries, chat_messages, otp: {} };
+    return { users, courses, modules, batches, enrollments, module_progress, materials, assignments, submissions, attendance, live_classes, projects, payments, certificates, notices, jobs, job_applications, enquiries, quizzes, chat_messages, otp: {} };
   }
 
   function loadDB() {
@@ -207,9 +211,21 @@
         address: "Bengaluru, Karnataka, India",
         map_url: "https://maps.google.com/?q=Bengaluru,Karnataka,India",
         instagram_url: "https://www.instagram.com/placify.institute?utm_source=qr&hvrq=ZzJ4ZDNkMTZkMTZ1",
+        whatsapp_number: "919876543210",
+        google_client_id: "",
+        razorpay_key_id: "",
         show_demo_logins: true,
         stats: { students: db.users.filter((u) => u.role === "student").length, courses: db.courses.length, trainers: db.users.filter((u) => u.role === "trainer").length, jobs: db.jobs.filter((j) => j.status === "open").length },
       });
+    }
+    if (p === "/api/public/trainers") {
+      return jsonResp({ trainers: db.users.filter((u) => u.role === "trainer").slice(0, 6).map((u) => ({ ...cleanUser(db, u), course_title: getCourseTitle(db, u.assigned_course_id), accent_color: db.courses.find((c) => c.id === u.assigned_course_id)?.accent_color || "#c91424" })) });
+    }
+    if ((m = p.match(/^\/api\/public\/verify-certificate\/(.+)$/))) {
+      const code = decodeURIComponent(m[1]).toUpperCase();
+      const ct = db.certificates.find((x) => x.cert_code.toUpperCase() === code && x.status === "approved");
+      if (!ct) return jsonResp({ verified: false, error: "No approved certificate found for this ID." }, 404);
+      return jsonResp({ verified: true, certificate: { cert_code: ct.cert_code, student_name: getUserName(db, ct.student_id), course_title: getCourseTitle(db, ct.course_id), duration: "3 Months", approved_at: ct.approved_at } });
     }
     if (p === "/api/public/courses" && method === "GET") {
       return jsonResp({ courses: db.courses.map((c) => ({ ...c, trainer_name: getUserName(db, c.trainer_id), module_count: db.modules.filter((md) => md.course_id === c.id).length })) });
@@ -271,6 +287,36 @@
     }
 
     if (!me) return jsonResp({ error: "Authentication required" }, 401);
+
+    // CHAT UNREAD, QUIZZES & REMINDERS
+    if (p === "/api/chat/unread") {
+      const after = Number(url.searchParams.get("after_id") || 0);
+      const msgs = db.chat_messages.filter((x) => x.id > after && x.sender_id !== me.id);
+      return jsonResp({ unread: msgs.length, max_id: db.chat_messages.reduce((mx, x) => Math.max(mx, x.id), 0) });
+    }
+    if (p === "/api/quizzes" && method === "GET") {
+      const list = (db.quizzes || []).map((q) => ({ ...q, course_title: getCourseTitle(db, q.course_id), question_count: q.questions.length, attempt_count: (q.attempts || []).length, best_pct: (q.attempts || []).length ? Math.max(...q.attempts.map((a) => a.pct)) : null }));
+      return jsonResp({ quizzes: list });
+    }
+    if (p === "/api/quizzes" && method === "POST") {
+      if (!db.quizzes) db.quizzes = [];
+      db.quizzes.unshift({ id: nextId(db.quizzes), ...body, attempts: [] }); saveDB(db); notify("quizzes");
+      return jsonResp({ message: "Quiz published!" }, 201);
+    }
+    if ((m = p.match(/^\/api\/quizzes\/(\d+)\/attempt$/)) && method === "POST") {
+      const q = (db.quizzes || []).find((x) => x.id === Number(m[1]));
+      const ans = body.answers || [];
+      let score = 0; q.questions.forEach((it, i) => { if (String(ans[i]) === String(it.answer)) score++; });
+      const pct = Math.round((score / Math.max(1, q.questions.length)) * 100);
+      q.attempts = q.attempts || []; q.attempts.push({ pct, score }); saveDB(db);
+      return jsonResp({ score, total: q.questions.length, pct, passed: pct >= q.pass_pct, pass_pct: q.pass_pct });
+    }
+    if (p === "/api/admin/reminders") {
+      return jsonResp({
+        pending_fees: db.payments.filter((pm) => pm.status === "pending").map((pm) => ({ ...pm, student_name: getUserName(db, pm.student_id), course_title: getCourseTitle(db, pm.course_id), phone: "", email: "student@placify.edu" })),
+        low_attendance: [],
+      });
+    }
 
     // CHAT (3-channel + photos)
     if (p === "/api/chat/contacts") {

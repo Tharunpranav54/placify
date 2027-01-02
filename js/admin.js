@@ -13,6 +13,8 @@ window.AdminPortal = (function () {
       { key: "staff", icon: "🎓", label: getUser()?.role === "owner" ? "Trainers, HR & Admins" : "Trainers & HR" },
       { key: "batches", icon: "◷", label: "Batches" },
       { key: "payments", icon: "₹", label: "Payments" },
+      { key: "reminders", icon: "🔔", label: "Reminders" },
+      { key: "quizzes", icon: "❓", label: "Quizzes" },
       { key: "certificates", icon: "★", label: "Certificates" },
       { key: "enquiries", icon: "✉", label: "Enquiries" },
       { key: "notices", icon: "📣", label: "Notices" },
@@ -28,6 +30,8 @@ window.AdminPortal = (function () {
     staff: "Manage Staff Accounts",
     batches: "Manage Batches",
     payments: "Payments & Receipts",
+    reminders: "Fee & Attendance Reminders",
+    quizzes: "Manage MCQ Quizzes",
     certificates: "Certificate Approvals",
     enquiries: "Website Enquiries",
     notices: "Notices & Announcements",
@@ -64,6 +68,8 @@ window.AdminPortal = (function () {
       else if (activeTab === "staff") await viewStaff(body);
       else if (activeTab === "batches") await viewBatches(body);
       else if (activeTab === "payments") await viewPayments(body);
+      else if (activeTab === "reminders") await window.PlacifyFeatures.mountAdminReminders(body);
+      else if (activeTab === "quizzes") { const cr = await api("/api/admin/courses"); await window.PlacifyFeatures.mountManageQuizzes(body, cr.courses || []); }
       else if (activeTab === "certificates") await viewCertificates(body);
       else if (activeTab === "enquiries") await viewEnquiries(body);
       else if (activeTab === "notices") await viewNotices(body);
@@ -586,6 +592,7 @@ window.AdminPortal = (function () {
                   <td>${statusBadge(p.status)}</td>
                   <td>
                     <div class="btn-group">
+                      <button class="btn-sm" data-adm-rcpt="${p.id}">PDF</button>
                       ${p.status !== "paid" ? `<button class="btn-sm success" data-pay-st="${p.id}" data-st="paid">Mark Paid</button>` : ""}
                       <button class="btn-sm danger" data-del-pay="${p.id}">Delete</button>
                     </div>
@@ -618,6 +625,9 @@ window.AdminPortal = (function () {
           closeModal(); toast("Payment recorded & student enrolled!", "success"); render();
         };
       },
+    });
+    body.querySelectorAll("[data-adm-rcpt]").forEach((btn) => {
+      btn.onclick = () => window.PlacifyFeatures.openReceiptModal(pRes.payments.find((x) => x.id === Number(btn.dataset.admRcpt)));
     });
     body.querySelectorAll("[data-pay-st]").forEach((btn) => {
       btn.onclick = async () => {
