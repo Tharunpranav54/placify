@@ -56,6 +56,7 @@ def register_student():
     department = (data.get("department") or "").strip()
     degree = (data.get("degree") or "").strip()
     year_of_study = (data.get("year_of_study") or "").strip()
+    bio = (data.get("bio") or "").strip()
 
     if role not in ("student", "trainer", "admin", "hr"):
         return jsonify({"error": "Invalid role selected."}), 400
@@ -95,6 +96,7 @@ def register_student():
         "department": department[:150],
         "degree": degree[:80],
         "year_of_study": year_of_study[:40],
+        "bio": bio[:500],
     }
 
     # Invalidate old unused OTPs for this email
@@ -145,13 +147,14 @@ def verify_otp():
     assigned_cid = cid if role in ("admin", "trainer") else None
     roll_prefix = {"student": "PLF", "trainer": "TRN", "admin": "ADM", "hr": "HR"}.get(role, "PLF")
     user_id = execute(
-        "INSERT INTO users (name,email,password_hash,role,phone,college,department,degree,year_of_study,roll_no,status,email_verified,assigned_course_id,created_at,updated_at) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO users (name,email,password_hash,role,phone,college,department,degree,year_of_study,roll_no,bio,status,email_verified,assigned_course_id,created_at,updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             payload["name"], payload["email"], payload["password_hash"], role,
             payload.get("phone", ""), payload.get("college", ""), payload.get("department", ""),
             payload.get("degree", ""), payload.get("year_of_study", ""),
             f"{roll_prefix}-{datetime.now(timezone.utc).year}-{str(int(datetime.now().timestamp()))[-4:]}",
+            payload.get("bio", ""),
             "active", 1, assigned_cid, now, now,
         ),
     )
