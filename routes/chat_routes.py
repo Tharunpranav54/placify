@@ -178,6 +178,29 @@ def send_message():
     }), 201
 
 
+@chat_bp.get("/unread")
+@require_auth(["student", "trainer", "admin", "owner"])
+def unread_count():
+    me = g.current_user
+    after_raw = (request.args.get("after_id") or "0").strip()
+    after_id = int(after_raw) if after_raw.isdigit() else 0
+    if me["role"] == "student":
+        row = query_one(
+            "SELECT COUNT(*) AS c, COALESCE(MAX(id), 0) AS max_id FROM chat_messages "
+            "WHERE id > ? AND sender_id != ? AND "
+            "(channel = 'community' OR recipient_id = ?)",
+            (after_id, me["id"], me["id"]),
+        )
+    else:
+        row = query_one(
+            "SELECT COUNT(*) AS c, COALESCE(MAX(id), 0) AS max_id FROM chat_messages "
+            "WHERE id > ? AND sender_id != ? AND "
+            "(channel IN ('community','support') OR recipient_id = ?)",
+            (after_id, me["id"], me["id"]),
+        )
+    return jsonify({"unread": int(row["c"] if row else 0), "max_id": int(row["max_id"] if row else 0)})
+
+
 @chat_bp.delete("/messages/<int:msg_id>")
 @require_auth(["student", "trainer", "admin", "owner"])
 def delete_message(msg_id: int):

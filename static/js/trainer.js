@@ -11,6 +11,7 @@ window.TrainerPortal = (function () {
     { key: "videos", icon: "▶", label: "Upload Videos" },
     { key: "notes", icon: "📄", label: "Upload Notes" },
     { key: "assignments", icon: "✎", label: "Assignments" },
+    { key: "quizzes", icon: "❓", label: "Quizzes" },
     { key: "attendance", icon: "✓", label: "Mark Attendance" },
     { key: "classes", icon: "📹", label: "Online Classes" },
     { key: "projects", icon: "◈", label: "Review Projects" },
@@ -23,6 +24,7 @@ window.TrainerPortal = (function () {
     videos: "Manage Video Lessons",
     notes: "Manage Study Notes",
     assignments: "Assignments & Grading",
+    quizzes: "Manage MCQ Quizzes",
     attendance: "Mark Student Attendance",
     classes: "Google Meet Live Classes",
     projects: "Student Project Reviews",
@@ -64,6 +66,7 @@ window.TrainerPortal = (function () {
       else if (activeTab === "videos") await viewMaterials(body, "video");
       else if (activeTab === "notes") await viewMaterials(body, "note");
       else if (activeTab === "assignments") await viewAssignments(body);
+      else if (activeTab === "quizzes") await window.PlacifyFeatures.mountManageQuizzes(body, overviewCache.courses || []);
       else if (activeTab === "attendance") await viewAttendance(body);
       else if (activeTab === "classes") await viewClasses(body);
       else if (activeTab === "projects") await viewProjects(body);

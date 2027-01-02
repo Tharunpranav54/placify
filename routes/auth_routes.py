@@ -18,6 +18,7 @@ from auth import (
 )
 from config import Config
 from db import execute, query_one, utc_now
+from mailer import send_otp_email
 from realtime import hub
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
@@ -107,10 +108,15 @@ def register_student():
         (email, "register", otp_code, json.dumps(payload), _expiry_str(15), 0, now),
     )
 
+    sent_email = send_otp_email(email, otp_code, purpose="verify")
     resp = {
-        "message": "Verification code sent to your email. Enter the 6-digit code to activate your account.",
+        "message": (
+            "Verification code sent to your email!" if sent_email
+            else "Verification code generated. Enter the 6-digit code to activate your account."
+        ),
         "email": email,
         "requires_otp": True,
+        "email_sent": sent_email,
     }
     if Config.DEV_EXPOSE_OTP:
         resp["dev_otp"] = otp_code
@@ -220,9 +226,45 @@ def forgot_password():
             "VALUES (?,?,?,?,?,?,?)",
             (email, "reset", code, "{}", _expiry_str(20), 0, utc_now()),
         )
+        sent = send_otp_email(email, code, purpose="reset")
+        resp["email_sent"] = sent
         if Config.DEV_EXPOSE_OTP:
             resp["dev_otp"] = code
     return jsonify(resp)
+
+
+@auth_bp.post("/google")
+def google_sign_in():
+    """Verify real Google Identity Services ID token & sign in (auto-creates student if new)."""
+    import urllib.request
+    if not Config.GOOGLE_CLIENT_ID:
+        return jsonify({"error": "Google Sign-In is not configured yet (add GOOGLE_CLIENT_ID in .env)."}), 503
+    data = request.get_json(silent=True) or {}
+    id_token = (data.get("credential") or "").strip()
+    if not id_token:
+        return jsonify({"error": "Missing Google credential."}), 400
+    try:
+        verify_url = f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(id_token)}"
+        with urllib.request.urlopen(verify_url, timeout=8) as r:
+            info = json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return jsonify({"error": "Could not verify Google token."}), 401
+    if info.get("aud") != Config.GOOGLE_CLIENT_ID or info.get("email_verified") != "true":
+        return jsonify({"error": "Invalid Google account token."}), 401
+    email = info["email"].strip().lower()
+    user = query_one("SELECT * FROM users WHERE email = ?", (email,))
+    if not user:
+        now = utc_now()
+        uid = execute(
+            "INSERT INTO users (name,email,password_hash,role,status,email_verified,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (info.get("name", email.split("@")[0])[:150], email, hash_password(generate_otp() + generate_otp()),
+             "student", "active", 1, now, now),
+        )
+        user = query_one("SELECT * FROM users WHERE id = ?", (uid,))
+        hub.publish("students", {"id": uid})
+    token = create_token(user)
+    return jsonify({"token": token, "user": public_user(user)})
 
 
 @auth_bp.post("/reset-password")

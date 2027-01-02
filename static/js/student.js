@@ -12,9 +12,11 @@ window.StudentPortal = (function () {
     { key: "dashboard", icon: "⌂", label: "Dashboard" },
     { key: "courses", icon: "▤", label: "My Courses" },
     { key: "assignments", icon: "✎", label: "Assignments" },
+    { key: "quizzes", icon: "✓", label: "Quizzes" },
     { key: "attendance", icon: "◷", label: "Attendance" },
     { key: "classes", icon: "▷", label: "Online Classes" },
     { key: "projects", icon: "◈", label: "Project" },
+    { key: "resume", icon: "📄", label: "Resume Builder" },
     { key: "certificates", icon: "★", label: "Certificate" },
     { key: "jobs", icon: "💼", label: "Placement Jobs" },
     { key: "chat", icon: "💬", label: "Messages & Chat" },
@@ -26,9 +28,11 @@ window.StudentPortal = (function () {
     courses: "My Courses & Learning Portal",
     portal: "Learning Portal",
     assignments: "Assignments & Submissions",
+    quizzes: "MCQ Practice Quizzes",
     attendance: "Attendance Report",
     classes: "Online Classes (Google Meet)",
     projects: "My Project Details",
+    resume: "Resume Builder (PDF)",
     certificates: "Certificates",
     jobs: "Placement Jobs Board",
     chat: "Messages & Doubt Discussion",
@@ -62,9 +66,11 @@ window.StudentPortal = (function () {
       else if (activeTab === "courses") await viewCourses(body);
       else if (activeTab === "portal" && portalCourseId) await viewLearningPortal(body, portalCourseId);
       else if (activeTab === "assignments") await viewAssignments(body);
+      else if (activeTab === "quizzes") await window.PlacifyFeatures.mountStudentQuizzes(body);
       else if (activeTab === "attendance") await viewAttendance(body);
       else if (activeTab === "classes") await viewClasses(body);
       else if (activeTab === "projects") await viewProjects(body);
+      else if (activeTab === "resume") await window.PlacifyFeatures.mountResumeBuilder(body);
       else if (activeTab === "certificates") await viewCertificates(body);
       else if (activeTab === "jobs") await viewJobs(body);
       else if (activeTab === "chat") await window.PlacifyChat.mount(body, "community");
@@ -820,9 +826,9 @@ window.StudentPortal = (function () {
         <div class="panel-head"><h3>Payments & Receipts</h3></div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Receipt No</th><th>Course</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+            <thead><tr><th>Receipt No</th><th>Course</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th><th>PDF</th></tr></thead>
             <tbody>
-              ${(payData.payments || []).map((p) => `
+              ${(payData.payments || []).map((p, idx) => `
                 <tr>
                   <td><strong>${esc(p.receipt_no)}</strong></td>
                   <td>${esc(p.course_title)}</td>
@@ -830,13 +836,17 @@ window.StudentPortal = (function () {
                   <td>${esc(p.method)}</td>
                   <td>${statusBadge(p.status)}</td>
                   <td>${esc((p.paid_at || "").slice(0, 10))}</td>
+                  <td><button class="btn-sm primary" data-open-rcpt="${idx}">Receipt PDF</button></td>
                 </tr>
-              `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No payment records yet.</td></tr>`}
+              `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No payment records yet.</td></tr>`}
             </tbody>
           </table>
         </div>
       </div>
     `;
+    body.querySelectorAll("[data-open-rcpt]").forEach((btn) => {
+      btn.onclick = () => window.PlacifyFeatures.openReceiptModal(payData.payments[Number(btn.dataset.openRcpt)]);
+    });
     body.querySelector("#profForm").onsubmit = async (e) => {
       e.preventDefault();
       try {

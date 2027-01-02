@@ -318,3 +318,31 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     INDEX idx_chat_channel (channel, id),
     INDEX idx_chat_private (channel, sender_id, recipient_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS quizzes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    course_id INT NOT NULL,
+    title VARCHAR(220) NOT NULL,
+    description TEXT,
+    questions_json LONGTEXT NOT NULL,
+    pass_pct INT NOT NULL DEFAULT 60,
+    created_by INT NULL,
+    created_at VARCHAR(30) NOT NULL,
+    CONSTRAINT fk_quiz_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+    CONSTRAINT fk_quiz_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    INDEX idx_quizzes_course (course_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    quiz_id INT NOT NULL,
+    student_id INT NOT NULL,
+    score INT NOT NULL,
+    total INT NOT NULL,
+    pct INT NOT NULL,
+    passed TINYINT(1) NOT NULL DEFAULT 0,
+    attempted_at VARCHAR(30) NOT NULL,
+    CONSTRAINT fk_qa_quiz FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE,
+    CONSTRAINT fk_qa_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_qa_student (student_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

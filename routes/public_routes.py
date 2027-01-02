@@ -48,9 +48,38 @@ def public_info():
         "address": Config.INSTITUTE_ADDRESS,
         "map_url": Config.INSTITUTE_MAP_URL,
         "instagram_url": Config.INSTAGRAM_URL,
+        "whatsapp_number": Config.WHATSAPP_NUMBER,
+        "google_client_id": Config.GOOGLE_CLIENT_ID,
+        "razorpay_key_id": Config.RAZORPAY_KEY_ID,
         "show_demo_logins": Config.SEED_DEMO_DATA,
         "stats": stats,
     })
+
+
+@public_bp.get("/public/trainers")
+def public_trainers():
+    rows = query_all(
+        "SELECT u.id, u.name, u.department, u.bio, c.title AS course_title, c.accent_color "
+        "FROM users u LEFT JOIN courses c ON c.id = u.assigned_course_id "
+        "WHERE u.role = 'trainer' AND u.status = 'active' ORDER BY u.id ASC LIMIT 12"
+    )
+    return jsonify({"trainers": rows})
+
+
+@public_bp.get("/public/verify-certificate/<path:cert_code>")
+def verify_certificate(cert_code: str):
+    code = cert_code.strip().upper()
+    row = query_one(
+        "SELECT ct.cert_code, ct.status, ct.approved_at, ct.requested_at, "
+        "u.name AS student_name, c.title AS course_title, c.duration "
+        "FROM certificates ct JOIN users u ON u.id = ct.student_id "
+        "JOIN courses c ON c.id = ct.course_id "
+        "WHERE UPPER(ct.cert_code) = ?",
+        (code,),
+    )
+    if not row or row["status"] != "approved":
+        return jsonify({"verified": False, "error": "No approved certificate found for this ID."}), 404
+    return jsonify({"verified": True, "certificate": row})
 
 
 @public_bp.get("/public/courses")

@@ -87,3 +87,13 @@ class Config:
         "INSTAGRAM_URL",
         "https://www.instagram.com/placify.institute?utm_source=qr&hvrq=ZzJ4ZDNkMTZkMTZ1"
     )
+    WHATSAPP_NUMBER = os.environ.get("WHATSAPP_NUMBER", "919876543210")
+
+    # Optional Integrations (leave blank to run clean fallback mode)
+    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
+    SMTP_PORT = int(os.environ.get("SMTP_PORT", "465"))
+    SMTP_USER = os.environ.get("SMTP_USER", "").strip()
+    SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "").strip()
+    RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "").strip()
+    RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "").strip()

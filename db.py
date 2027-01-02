@@ -514,7 +514,35 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS quizzes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    course_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    questions_json TEXT NOT NULL,
+    pass_pct INTEGER NOT NULL DEFAULT 60,
+    created_by INTEGER,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    quiz_id INTEGER NOT NULL,
+    student_id INTEGER NOT NULL,
+    score INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    pct INTEGER NOT NULL,
+    passed INTEGER NOT NULL DEFAULT 0,
+    attempted_at TEXT NOT NULL,
+    FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 -- Indexes for fast 1000+ concurrent user queries
+CREATE INDEX IF NOT EXISTS idx_quizzes_course ON quizzes(course_id);
+CREATE INDEX IF NOT EXISTS idx_quiz_attempts_student ON quiz_attempts(student_id);
 CREATE INDEX IF NOT EXISTS idx_chat_channel ON chat_messages(channel, id);
 CREATE INDEX IF NOT EXISTS idx_chat_private ON chat_messages(channel, sender_id, recipient_id);
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);

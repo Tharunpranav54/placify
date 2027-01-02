@@ -3,12 +3,15 @@ window.PlacifyApp = (function () {
   const { esc, formatINR, api, toast, openModal, closeModal, getUser, setSession, clearSession, onRealtime, startRealtime } = window.Placify;
 
   let publicCourses = [];
+  let publicTrainers = [];
   let publicInfo = {};
   let currentRoute = "home";
   let authMode = "login"; // login | register | otp | forgot
   let pendingEmail = "";
   let pendingDevOtp = "";
   let courseSearchQuery = "";
+  let courseCatFilter = "ALL";
+  let unreadChatCount = 0;
 
   function brandHtml() {
     return `
@@ -26,11 +29,14 @@ window.PlacifyApp = (function () {
     const app = document.getElementById("app");
     const user = getUser();
     const filtered = publicCourses.filter((c) => {
+      const catOk = courseCatFilter === "ALL" || String(c.category || "").toUpperCase().includes(courseCatFilter);
+      if (!catOk) return false;
       if (!courseSearchQuery) return true;
       const hay = `${c.title} ${c.category} ${c.short_desc}`.toLowerCase();
       return hay.includes(courseSearchQuery.toLowerCase());
     });
-    const stats = publicInfo.stats || { students: 500, courses: 4, trainers: 10, jobs: 2 };
+    const stats = publicInfo.stats || { students: 500, courses: 6, trainers: 6, jobs: 2 };
+    const waNum = String(publicInfo.whatsapp_number || "919876543210").replace(/\D/g, "");
 
     app.innerHTML = `
       <div class="announcement">
@@ -48,6 +54,8 @@ window.PlacifyApp = (function () {
           <a href="#courses">Courses</a>
           <a href="#benefits">Why Placify</a>
           <a href="#contact">Contact</a>
+          <button class="nav-link" id="navVerifyCertBtn">Verify Cert</button>
+          ${window.PlacifyFeatures.themeBtnHtml()}
           ${user
             ? `<button class="nav-button" id="goDashBtn">${esc(user.role.toUpperCase())} Dashboard ↗</button>`
             : `<button class="nav-login" id="goLoginBtn">Login</button>
@@ -131,7 +139,10 @@ window.PlacifyApp = (function () {
               <p>All courses below are loaded live from our database. Admin updates, new courses, fees, and syllabus changes appear here in real time.</p>
             </div>
             <div class="course-search-bar">
-              <input type="search" id="publicCourseSearch" placeholder="Search Java, Python, Aptitude, Communication..." value="${esc(courseSearchQuery)}">
+              <input type="search" id="publicCourseSearch" placeholder="Search Java, Python, Web Development, Aptitude..." value="${esc(courseSearchQuery)}">
+              <div class="cat-pills">
+                ${["ALL", "PROGRAMMING", "CAREER SKILLS"].map((cat) => `<button type="button" class="cat-pill ${courseCatFilter === cat ? "active" : ""}" data-cat-pill="${cat}">${cat === "ALL" ? "All Courses" : (cat === "PROGRAMMING" ? "Programming" : "Career Skills")}</button>`).join("")}
+              </div>
               <span class="live-pill">Live Catalog</span>
             </div>
             <div class="course-grid" id="publicCourseGrid">
@@ -162,6 +173,67 @@ window.PlacifyApp = (function () {
             <div class="quote-mark">“</div>
             <h2>Be skilled.<br><span>Be confident.</span></h2>
             <small>SHAPING YOUR SKILLS FOR SUCCESS</small>
+          </div>
+        </section>
+
+        <!-- EXPERT TRAINERS -->
+        ${publicTrainers.length ? `
+        <section class="team-section section-wrap" id="trainers">
+          <div class="eyebrow"><span></span> Learn From The Best</div>
+          <h2 style="font-family:'Playfair Display',serif;font-size:clamp(30px,4vw,48px);margin-top:14px;">Meet Our <span style="color:var(--red);font-style:italic;">Expert Trainers.</span></h2>
+          <div class="team-grid">
+            ${publicTrainers.slice(0, 6).map((t) => `
+              <div class="team-card">
+                <div class="team-avatar" style="background:${esc(t.accent_color || "#c91424")};">${esc((t.name || "T").slice(0, 1).toUpperCase())}</div>
+                <h3>${esc(t.name)}</h3>
+                <div class="team-role">${esc(t.course_title || t.department || "Placify Mentor")}</div>
+                <p>${esc(t.bio || "Dedicated mentor guiding students through hands-on projects and placement readiness.")}</p>
+              </div>
+            `).join("")}
+          </div>
+        </section>` : ""}
+
+        <!-- PLACED STUDENTS / TESTIMONIALS -->
+        <section class="placed-section" id="placements">
+          <div class="section-wrap">
+            <div class="eyebrow"><span></span> Placement Stories</div>
+            <h2 style="font-family:'Playfair Display',serif;font-size:clamp(30px,4vw,48px);margin-top:14px;">Learners Who <span style="color:var(--red);font-style:italic;">Got Placed.</span></h2>
+            <div class="testimonial-grid">
+              <div class="testi-card">
+                <p>“The Java Full Stack live classes and project reviews gave me the confidence to crack technical rounds easily!”</p>
+                <div class="testi-meta"><div><strong>Priya Dharshini</strong><small>Software Developer • Bengaluru</small></div><span class="testi-pkg">Placed ✓</span></div>
+              </div>
+              <div class="testi-card">
+                <p>“Python + Aptitude + Mock HR interviews together made campus placement preparation super structured and stress-free.”</p>
+                <div class="testi-meta"><div><strong>Arun Kumar</strong><small>Backend Engineer • Chennai</small></div><span class="testi-pkg">Placed ✓</span></div>
+              </div>
+              <div class="testi-card">
+                <p>“Communicative English and Soft Skills sessions completely transformed how I speak in group discussions and HR panels.”</p>
+                <div class="testi-meta"><div><strong>Divya Sri</strong><small>Graduate Trainee • Hyderabad</small></div><span class="testi-pkg">Placed ✓</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FAQ -->
+        <section class="faq-section section-wrap" id="faq">
+          <div style="text-align:center;">
+            <div class="eyebrow" style="justify-content:center;"><span></span> Got Questions?</div>
+            <h2 style="font-family:'Playfair Display',serif;font-size:clamp(30px,4vw,46px);margin-top:12px;">Frequently Asked <span style="color:var(--red);font-style:italic;">Questions.</span></h2>
+          </div>
+          <div class="faq-list">
+            ${[
+              ["Are classes live or recorded?", "Both! Live interactive Google Meet sessions happen daily, and trainers upload recorded video lessons and notes inside the Learning Portal."],
+              ["Will I get a verified certificate?", "Yes. After completing your syllabus modules, quizzes/assignments, and maintaining >= 75% attendance, Admin approves your printable certificate with a public verification ID."],
+              ["Do you provide placement assistance?", "Yes! Our HR team monitors student progress, conducts mock interviews, and posts open jobs directly inside your Student Placement Jobs board."],
+              ["Can I ask doubts anytime?", "Yes! Inside your dashboard, use our 3-channel Chatbox (Group Discussion, Admin Helpdesk, or Private 1-on-1 Chat with your Trainer) with screenshot uploads."],
+              ["How do course fees & receipts work?", "Course fees are transparent and affordable. Every enrollment generates an official printable PDF Fee Receipt stored in your Profile."],
+            ].map(([q, a], i) => `
+              <div class="faq-item ${i === 0 ? "open" : ""}">
+                <button type="button" class="faq-q"><span>${esc(q)}</span><span>+</span></button>
+                <div class="faq-a">${esc(a)}</div>
+              </div>
+            `).join("")}
           </div>
         </section>
 
@@ -231,23 +303,26 @@ window.PlacifyApp = (function () {
             <h4>Explore</h4>
             <a href="#about">About Placify</a>
             <a href="#courses">Our Courses</a>
-            <a href="#benefits">Why Placify</a>
-            <a href="#contact">Contact Us</a>
+            <a href="#trainers">Trainers</a>
+            <a href="#faq">FAQ</a>
+            <button id="footVerifyCertBtn">Verify Certificate</button>
           </div>
           <div class="footer-column">
-            <h4>Portals</h4>
+            <h4>Portals & Legal</h4>
             <button data-auth-jump="login">Student Login</button>
-            <button data-auth-jump="register">Student Register</button>
-            <button data-auth-jump="login">Trainer / Admin Login</button>
-            <button data-auth-jump="login">HR / Owner Portal</button>
+            <button data-auth-jump="register">Register</button>
+            <button id="footPrivacyBtn">Privacy Policy</button>
+            <button id="footTermsBtn">Terms of Service</button>
           </div>
           <div class="footer-slogan">Your Future<br><span>Starts Here...</span></div>
         </div>
         <div class="section-wrap footer-bottom">
           <p>© ${new Date().getFullYear()} Placify Institute by Tharun. All rights reserved.</p>
-          <p>Real-Time EdTech Platform • Built for Scale</p>
+          <p>Real-Time EdTech Platform • Bengaluru, India</p>
         </div>
       </footer>
+
+      <a class="whatsapp-fab" href="https://wa.me/${waNum}?text=${encodeURIComponent("Hi Placify Institute! I would like to know more about your courses and upcoming batches.")}" target="_blank" rel="noopener" title="Chat on WhatsApp" aria-label="Chat on WhatsApp">💬</a>
     `;
 
     // Bind events
@@ -260,13 +335,32 @@ window.PlacifyApp = (function () {
     document.getElementById("goRegisterBtn")?.addEventListener("click", () => openAuth("register"));
     document.getElementById("goDashBtn")?.addEventListener("click", () => routeToRoleDashboard(user.role));
     document.getElementById("heroAuthBtn")?.addEventListener("click", () => user ? routeToRoleDashboard(user.role) : openAuth("login"));
+    document.getElementById("navVerifyCertBtn")?.addEventListener("click", () => window.PlacifyFeatures.verifyCertModal());
+    document.getElementById("footVerifyCertBtn")?.addEventListener("click", () => window.PlacifyFeatures.verifyCertModal());
+    document.getElementById("footPrivacyBtn")?.addEventListener("click", () => window.PlacifyFeatures.privacyModal());
+    document.getElementById("footTermsBtn")?.addEventListener("click", () => window.PlacifyFeatures.termsModal());
+    app.querySelectorAll(".theme-toggle-btn").forEach((b) => b.addEventListener("click", () => window.PlacifyFeatures.toggleTheme()));
+    app.querySelectorAll(".faq-q").forEach((b) => b.addEventListener("click", () => b.parentElement.classList.toggle("open")));
     app.querySelectorAll("[data-auth-jump]").forEach((btn) => btn.addEventListener("click", () => openAuth(btn.dataset.authJump)));
 
-    document.getElementById("publicCourseSearch")?.addEventListener("input", (e) => {
-      courseSearchQuery = e.target.value;
-      const list = publicCourses.filter((c) => `${c.title} ${c.category} ${c.short_desc}`.toLowerCase().includes(courseSearchQuery.toLowerCase()));
+    const applyCourseFilters = () => {
+      const list = publicCourses.filter((c) => {
+        const catOk = courseCatFilter === "ALL" || String(c.category || "").toUpperCase().includes(courseCatFilter);
+        return catOk && (!courseSearchQuery || `${c.title} ${c.category} ${c.short_desc}`.toLowerCase().includes(courseSearchQuery.toLowerCase()));
+      });
       document.getElementById("publicCourseGrid").innerHTML = renderCourseCards(list);
       bindCourseCardButtons();
+    };
+    document.getElementById("publicCourseSearch")?.addEventListener("input", (e) => {
+      courseSearchQuery = e.target.value;
+      applyCourseFilters();
+    });
+    app.querySelectorAll("[data-cat-pill]").forEach((pill) => {
+      pill.onclick = () => {
+        courseCatFilter = pill.dataset.catPill;
+        app.querySelectorAll("[data-cat-pill]").forEach((x) => x.classList.toggle("active", x === pill));
+        applyCourseFilters();
+      };
     });
 
     bindCourseCardButtons();
@@ -822,19 +916,40 @@ window.PlacifyApp = (function () {
 
   async function loadPublicData() {
     try {
-      const [infoRes, courseRes] = await Promise.all([
+      const [infoRes, courseRes, trRes] = await Promise.all([
         api("/api/public/info"),
         api("/api/public/courses"),
+        api("/api/public/trainers"),
       ]);
       publicInfo = infoRes;
       publicCourses = courseRes.courses || [];
+      publicTrainers = trRes.trainers || [];
     } catch { /* silent fallback */ }
   }
 
+  async function refreshUnreadBadge() {
+    const user = getUser();
+    if (!user || !window.Placify.getToken() || user.role === "hr") return;
+    try {
+      const key = `placify_last_chat_${user.id}`;
+      const after = Number(localStorage.getItem(key) || 0);
+      const r = await api(`/api/chat/unread?after_id=${after}`);
+      unreadChatCount = r.unread || 0;
+      document.querySelectorAll("[data-dnav='chat'] .nav-unread-pill").forEach((el) => {
+        el.textContent = unreadChatCount > 0 ? String(unreadChatCount) : "";
+        el.classList.toggle("hidden", unreadChatCount <= 0);
+      });
+    } catch {}
+  }
+
   async function init() {
+    window.PlacifyFeatures.initTheme();
     await loadPublicData();
     startRealtime();
     const homeListener = async (ev) => {
+      if (ev.topic === "chat") {
+        refreshUnreadBadge();
+      }
       if (["sync", "courses", "students", "jobs"].includes(ev.topic) && currentRoute === "home") {
         await loadPublicData();
         const grid = document.getElementById("publicCourseGrid");
@@ -886,6 +1001,7 @@ window.PlacifyApp = (function () {
             ${navItems.map((it) => `
               <button class="dash-nav-btn ${it.key === activeKey ? "active" : ""}" data-dnav="${esc(it.key)}">
                 <span class="ni">${it.icon}</span><span>${esc(it.label)}</span>
+                ${it.key === "chat" ? `<span class="nav-unread-pill ${unreadChatCount > 0 ? "" : "hidden"}">${unreadChatCount || ""}</span>` : ""}
               </button>
             `).join("")}
           </nav>
@@ -900,6 +1016,7 @@ window.PlacifyApp = (function () {
             </div>
             <div class="dash-topbar-right">
               <span class="live-pill">Real-Time Sync</span>
+              ${window.PlacifyFeatures.themeBtnHtml()}
               <button class="btn-sm" id="dashHomeBtn">🌐 Home</button>
             </div>
           </header>
@@ -912,12 +1029,22 @@ window.PlacifyApp = (function () {
     document.getElementById("dashMobileBtn")?.addEventListener("click", () => sidebar.classList.toggle("open"));
     document.getElementById("dashLogoutBtn")?.addEventListener("click", logout);
     document.getElementById("dashHomeBtn")?.addEventListener("click", () => { currentRoute = "home"; loadPublicData().then(renderHome); });
+    app.querySelectorAll(".theme-toggle-btn").forEach((b) => b.addEventListener("click", () => window.PlacifyFeatures.toggleTheme()));
     app.querySelectorAll("[data-dnav]").forEach((btn) => {
       btn.addEventListener("click", () => {
         sidebar.classList.remove("open");
         onNav(btn.dataset.dnav);
       });
     });
+    if (activeKey === "chat" && user.id) {
+      api(`/api/chat/unread?after_id=0`).then((r) => {
+        if (r.max_id) localStorage.setItem(`placify_last_chat_${user.id}`, String(r.max_id));
+        unreadChatCount = 0;
+        refreshUnreadBadge();
+      }).catch(() => {});
+    } else {
+      refreshUnreadBadge();
+    }
   }
 
   return { init, renderHome, openAuth, logout, renderDashShell, routeToRoleDashboard, getPublicCourses: () => publicCourses };
